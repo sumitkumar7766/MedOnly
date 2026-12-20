@@ -9,5 +9,11 @@
     "noEmit": true,
     "esModuleInterop": true
   },
-  "include": ["app/**/*", "components/**/*", "context/**/*", "services/**/*"]
+  "include": [
+    "app/**/*",
+    "components/**/*",
+    "context/**/*",
+    "services/**/*"
+  ],
+  "extends": "expo/tsconfig.base"
 }

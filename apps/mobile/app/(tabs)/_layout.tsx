@@ -1,4 +1,4 @@
-import { Tabs } from 'expo-router';
+import { Tabs, useRouter } from 'expo-router';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { colors } from '@medonly/design-tokens';
 
@@ -44,9 +44,15 @@ function FloatingPillTabBar({
 }
 
 export default function TabsLayout() {
+  const router = useRouter();
   return (
     <Tabs
-      tabBar={(props) => <FloatingPillTabBar state={props.state} navigation={props.navigation} />}
+      tabBar={(props) => (
+        <FloatingPillTabBar
+          state={props.state}
+          navigation={{ navigate: (name: string) => router.navigate(`/(tabs)/${name === 'index' ? '' : name}` as never) }}
+        />
+      )}
       screenOptions={{
         headerShown: false,
       }}
