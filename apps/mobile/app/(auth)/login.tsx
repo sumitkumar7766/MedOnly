@@ -28,7 +28,10 @@ export default function LoginScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.pageBackground }}>
       <ScrollView contentContainerStyle={{ padding: 20, justifyContent: 'center', flexGrow: 1 }}>
-        <Text style={{ fontSize: 28, fontWeight: '700', color: colors.primaryTeal, marginBottom: 4 }}>
+        <View style={{ alignSelf: 'flex-start', backgroundColor: colors.sageSoft, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, marginBottom: 10 }}>
+          <Text style={{ fontSize: 11, fontWeight: '700', color: colors.primaryTealDark }}>Smart HealthCare</Text>
+        </View>
+        <Text style={{ fontSize: 30, fontWeight: '700', color: colors.mainText, marginBottom: 4 }}>
           MedOnly
         </Text>
         <Text style={{ fontSize: 13, color: colors.secondaryText, marginBottom: 24 }}>

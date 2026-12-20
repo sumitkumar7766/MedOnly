@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+﻿import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import type { BudgetExpenseCategory, BudgetSummary } from '@medonly/shared-types';
@@ -71,7 +71,7 @@ export function BudgetPlannerPage() {
       <Card className="mb-5">
         <form onSubmit={handleCreate} className="grid gap-3 sm:grid-cols-[1fr_200px_auto] sm:items-end">
           <Input label="Budget Name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g., Family Annual Checkups" required />
-          <Input label="Planned Amount (₹)" type="number" min="0" value={plannedAmount} onChange={(e) => setPlannedAmount(e.target.value)} required />
+          <Input label="Planned Amount (â‚¹)" type="number" min="0" value={plannedAmount} onChange={(e) => setPlannedAmount(e.target.value)} required />
           <Button type="submit" loading={createBudget.isPending}><Plus className="h-4 w-4" /> Create</Button>
         </form>
       </Card>
@@ -84,28 +84,28 @@ export function BudgetPlannerPage() {
             <Card key={b.id} className="space-y-4">
               <div className="flex items-start justify-between">
                 <div>
-                  <h3 className="text-base font-semibold text-[#172B35]">{b.budgetName}</h3>
-                  <p className="text-xs text-[#64748B]">
-                    Spent {formatINR(b.totalActualExpenses)} of {formatINR(b.plannedAmount)} • Remaining {formatINR(b.remainingBudget)}
+                  <h3 className="text-base font-semibold text-[#141B16]">{b.budgetName}</h3>
+                  <p className="text-xs text-[#5F6B62]">
+                    Spent {formatINR(b.totalActualExpenses)} of {formatINR(b.plannedAmount)} â€¢ Remaining {formatINR(b.remainingBudget)}
                   </p>
                 </div>
                 <button
                   onClick={() => deleteBudget.mutate(b.id)}
-                  className="text-[#94A3B8] hover:text-[#DC2626] cursor-pointer"
+                  className="text-[#8A958D] hover:text-[#C9444B] cursor-pointer"
                   aria-label="Delete budget"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-[#F1F5F9]">
-                <div className="h-full bg-[#0D9488]" style={{ width: `${Math.min(b.utilizationPercent, 100)}%` }} />
+              <div className="h-2 overflow-hidden rounded-full bg-[#E4ECE2]">
+                <div className="h-full bg-[#6E8967]" style={{ width: `${Math.min(b.utilizationPercent, 100)}%` }} />
               </div>
 
               {b.expenses.length > 0 && (
-                <ul className="divide-y divide-[#E2E8F0] text-sm">
+                <ul className="divide-y divide-[#DCE4DA] text-sm">
                   {b.expenses.map((e) => (
                     <li key={e.id} className="flex justify-between py-2">
-                      <span>{e.title} <span className="text-xs text-[#64748B]">({e.category})</span></span>
+                      <span>{e.title} <span className="text-xs text-[#5F6B62]">({e.category})</span></span>
                       <span className="font-medium">{formatINR(e.actualAmount)}</span>
                     </li>
                   ))}
@@ -113,9 +113,9 @@ export function BudgetPlannerPage() {
               )}
 
               {activeBudgetId === b.id ? (
-                <div className="grid gap-2 border-t border-[#E2E8F0] pt-3 sm:grid-cols-4">
-                  <input value={expTitle} onChange={(e) => setExpTitle(e.target.value)} placeholder="Expense title" className="rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm" />
-                  <select value={expCategory} onChange={(e) => setExpCategory(e.target.value as BudgetExpenseCategory)} className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm">
+                <div className="grid gap-2 border-t border-[#DCE4DA] pt-3 sm:grid-cols-4">
+                  <input value={expTitle} onChange={(e) => setExpTitle(e.target.value)} placeholder="Expense title" className="rounded-2xl border border-[#DCE4DA] px-3 py-2 text-sm" />
+                  <select value={expCategory} onChange={(e) => setExpCategory(e.target.value as BudgetExpenseCategory)} className="rounded-2xl border border-[#DCE4DA] bg-white px-3 py-2 text-sm">
                     <option value="CONSULTATION">Consultation</option>
                     <option value="DIAGNOSTICS">Diagnostics</option>
                     <option value="TREATMENT">Treatment</option>
@@ -123,7 +123,7 @@ export function BudgetPlannerPage() {
                     <option value="MEDICINES">Medicines</option>
                     <option value="OTHER">Other</option>
                   </select>
-                  <input type="number" min="0" value={expAmount} onChange={(e) => setExpAmount(e.target.value)} placeholder="Amount (₹)" className="rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm" />
+                  <input type="number" min="0" value={expAmount} onChange={(e) => setExpAmount(e.target.value)} placeholder="Amount (â‚¹)" className="rounded-2xl border border-[#DCE4DA] px-3 py-2 text-sm" />
                   <Button size="sm" onClick={() => addExpense.mutate(b.id)} loading={addExpense.isPending}>Add Expense</Button>
                 </div>
               ) : (

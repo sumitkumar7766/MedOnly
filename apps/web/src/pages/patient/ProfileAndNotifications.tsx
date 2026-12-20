@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+﻿import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, CheckCheck } from 'lucide-react';
 import type { NotificationItem, SavedItemSummary } from '@medonly/shared-types';
@@ -52,10 +52,10 @@ export function ProfilePage() {
       <PageHeader title="Patient Profile" subtitle="Manage your contact details and saved healthcare providers." />
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
-          <h2 className="mb-4 text-sm font-semibold text-[#172B35]">Personal Information</h2>
+          <h2 className="mb-4 text-sm font-semibold text-[#141B16]">Personal Information</h2>
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && <ErrorState message={error} />}
-            {savedMsg && <p className="rounded-lg bg-[#DCFCE7] p-2.5 text-xs font-medium text-[#166534]">{savedMsg}</p>}
+            {savedMsg && <p className="rounded-2xl bg-[#E1EFE0] p-2.5 text-xs font-medium text-[#335E30]">{savedMsg}</p>}
             <Input label="Full Name" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
             <Input label="Email" value={user?.email || ''} disabled />
             <Input label="Phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
@@ -68,18 +68,18 @@ export function ProfilePage() {
         </Card>
 
         <Card>
-          <h2 className="mb-4 text-sm font-semibold text-[#172B35]">Saved Hospitals & Doctors</h2>
+          <h2 className="mb-4 text-sm font-semibold text-[#141B16]">Saved Hospitals & Doctors</h2>
           {(savedQuery.data?.items ?? []).length === 0 ? (
             <EmptyState title="No saved items" description="Bookmark hospitals or doctors during discovery to keep them here." />
           ) : (
-            <ul className="divide-y divide-[#E2E8F0] text-sm">
+            <ul className="divide-y divide-[#DCE4DA] text-sm">
               {savedQuery.data!.items.map((s) => (
                 <li key={s.id} className="flex items-center justify-between py-2.5">
                   <div>
-                    <p className="font-medium text-[#172B35]">
+                    <p className="font-medium text-[#141B16]">
                       {s.hospital?.name || s.doctor?.fullName || 'Saved record'}
                     </p>
-                    <p className="text-xs text-[#64748B]">{s.itemType}</p>
+                    <p className="text-xs text-[#5F6B62]">{s.itemType}</p>
                   </div>
                   <Button variant="ghost" size="sm" onClick={() => removeSaved.mutate(s.id)}>Remove</Button>
                 </li>
@@ -122,12 +122,12 @@ export function NotificationsPage() {
       ) : (
         <div className="space-y-2.5">
           {items.map((n) => (
-            <Card key={n.id} className={n.isRead ? 'opacity-75' : 'border-[#0D9488]/40'}>
+            <Card key={n.id} className={n.isRead ? 'opacity-75' : 'border-[#6E8967]/40'}>
               <div className="flex items-start gap-3">
-                <Bell className="mt-0.5 h-4 w-4 text-[#0D9488]" />
+                <Bell className="mt-0.5 h-4 w-4 text-[#6E8967]" />
                 <div>
-                  <p className="text-sm font-semibold text-[#172B35]">{n.title}</p>
-                  <p className="mt-0.5 text-xs text-[#64748B]">{n.message}</p>
+                  <p className="text-sm font-semibold text-[#141B16]">{n.title}</p>
+                  <p className="mt-0.5 text-xs text-[#5F6B62]">{n.message}</p>
                 </div>
               </div>
             </Card>

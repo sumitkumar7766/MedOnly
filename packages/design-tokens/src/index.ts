@@ -6,30 +6,44 @@ export const brand = {
 } as const;
 
 export const colors = {
-  primaryTeal: '#0D9488',
-  primaryTealDark: '#0F766E',
-  secondaryTeal: '#14B8A6',
-  lightMint: '#E8F7F4',
+  // Primary sage-green Smart HealthCare palette
+  primaryTeal: '#6E8967',
+  primaryTealDark: '#556E4F',
+  secondaryTeal: '#8AA383',
+  lightMint: '#E4ECE2',
+  // Extended Smart HealthCare semantic tokens
+  sageDeep: '#627B5C',
+  sageMid: '#869E7F',
+  sageSoft: '#DCE6D9',
+  sageTint: '#EFF3EE',
+  sageMist: '#C8DAC3',
+  obsidian: '#0B0D0C',
+  slatePillBg: '#D8E2ED',
+  slatePillSoft: '#E6ECF3',
+  heartRed: '#E94E66',
+  heartBg: '#FDE8EC',
+  glassWhite: 'rgba(255, 255, 255, 0.78)',
+  glassBorder: 'rgba(255, 255, 255, 0.65)',
   white: '#FFFFFF',
-  mainText: '#172B35',
-  secondaryText: '#64748B',
-  mutedText: '#94A3B8',
-  success: '#16A34A',
-  successBg: '#DCFCE7',
-  warning: '#F59E0B',
-  warningBg: '#FEF3C7',
-  danger: '#DC2626',
-  dangerBg: '#FEE2E2',
-  info: '#0284C7',
-  infoBg: '#E0F2FE',
-  pageBackground: '#F8FAFC',
-  surfaceMuted: '#F1F5F9',
-  border: '#E2E8F0',
-  borderStrong: '#CBD5E1',
+  mainText: '#141B16',
+  secondaryText: '#5F6B62',
+  mutedText: '#8A958D',
+  success: '#4B7A47',
+  successBg: '#E1EFE0',
+  warning: '#B9781A',
+  warningBg: '#FBF1DF',
+  danger: '#C9444B',
+  dangerBg: '#FCE8E9',
+  info: '#496E91',
+  infoBg: '#E2EBF4',
+  pageBackground: '#ECF1EB',
+  surfaceMuted: '#E5ECE4',
+  border: '#DCE4DA',
+  borderStrong: '#C5D1C2',
 } as const;
 
 export const typography = {
-  fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+  fontFamily: '"Plus Jakarta Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
   sizes: {
     xs: 12,
     sm: 14,
@@ -61,17 +75,17 @@ export const spacing = {
 } as const;
 
 export const radii = {
-  sm: 6,
-  md: 10,
-  lg: 14,
-  xl: 18,
+  sm: 10,
+  md: 14,
+  lg: 20,
+  xl: 26,
   full: 9999,
 } as const;
 
 export const shadows = {
-  sm: '0 1px 2px 0 rgba(23, 43, 53, 0.05)',
-  md: '0 4px 12px -2px rgba(23, 43, 53, 0.08)',
-  lg: '0 12px 24px -6px rgba(23, 43, 53, 0.12)',
+  sm: '0 2px 8px -2px rgba(20, 27, 22, 0.06)',
+  md: '0 10px 26px -8px rgba(38, 56, 39, 0.12)',
+  lg: '0 20px 44px -14px rgba(38, 56, 39, 0.18)',
 } as const;
 
 export const designTokens = {

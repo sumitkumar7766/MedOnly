@@ -3,19 +3,23 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   Activity,
   Bell,
-  Bot,
   Building2,
   Calculator,
+  Calendar,
   FileSearch,
   GitCompare,
   HeartPulse,
+  Home,
   LayoutDashboard,
   LogOut,
   Menu,
   Pill,
+  Search,
   ShieldCheck,
+  Sparkles,
   Stethoscope,
   TestTubes,
+  Truck,
   User,
   Wallet,
   X,
@@ -24,12 +28,12 @@ import { useAuth } from '../../context/AuthContext';
 
 export function MedOnlyLogo({ to = '/' }: { to?: string }) {
   return (
-    <Link to={to} className="inline-flex items-center gap-2 font-bold text-[#172B35]">
-      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0D9488] text-white">
+    <Link to={to} className="inline-flex items-center gap-2.5 font-bold text-[#141B16]">
+      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#6E8967] text-white shadow-[0_6px_16px_-6px_rgba(92,117,86,0.6)]">
         <HeartPulse className="h-5 w-5" />
       </span>
       <span className="text-lg tracking-tight">
-        Med<span className="text-[#0D9488]">Only</span>
+        Med<span className="text-[#5C7556]">Only</span>
       </span>
     </Link>
   );
@@ -37,26 +41,26 @@ export function MedOnlyLogo({ to = '/' }: { to?: string }) {
 
 export function PublicLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
-      <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white/95 backdrop-blur">
+    <div className="sage-shell-bg flex min-h-screen flex-col">
+      <header className="sticky top-0 z-30 border-b border-white/60 bg-white/65 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
           <MedOnlyLogo />
-          <nav className="hidden items-center gap-6 text-sm font-medium text-[#64748B] md:flex">
-            <a href="#features" className="hover:text-[#0D9488]">Features</a>
-            <a href="#how-it-works" className="hover:text-[#0D9488]">How It Works</a>
-            <a href="#cost-optimization" className="hover:text-[#0D9488]">Cost Intelligence</a>
-            <a href="#about" className="hover:text-[#0D9488]">About</a>
+          <nav className="hidden items-center gap-1 rounded-full bg-white/75 p-1 text-sm font-medium text-[#5F6B62] shadow-xs border border-white md:flex">
+            <a href="#features" className="rounded-full px-4 py-1.5 hover:bg-[#E4ECE2] hover:text-[#141B16] transition-colors">Features</a>
+            <a href="#how-it-works" className="rounded-full px-4 py-1.5 hover:bg-[#E4ECE2] hover:text-[#141B16] transition-colors">How It Works</a>
+            <a href="#cost-optimization" className="rounded-full px-4 py-1.5 hover:bg-[#E4ECE2] hover:text-[#141B16] transition-colors">Cost Intelligence</a>
+            <a href="#about" className="rounded-full px-4 py-1.5 hover:bg-[#E4ECE2] hover:text-[#141B16] transition-colors">About</a>
           </nav>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <Link
               to="/login"
-              className="rounded-lg px-3.5 py-2 text-sm font-medium text-[#172B35] hover:bg-[#F1F5F9]"
+              className="rounded-full px-4 py-2 text-sm font-semibold text-[#141B16] hover:bg-white/80 transition-colors"
             >
               Sign In
             </Link>
             <Link
               to="/register"
-              className="rounded-lg bg-[#0D9488] px-4 py-2 text-sm font-medium text-white hover:bg-[#0F766E]"
+              className="rounded-full bg-[#0B0D0C] px-5 py-2 text-sm font-semibold text-white hover:bg-[#1E2620] shadow-[0_8px_18px_-8px_rgba(11,13,12,0.5)] transition-all"
             >
               Get Started
             </Link>
@@ -64,15 +68,15 @@ export function PublicLayout({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main className="flex-1">{children}</main>
-      <footer className="border-t border-[#E2E8F0] bg-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-sm text-[#64748B] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <footer className="border-t border-white/60 bg-white/55 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-sm text-[#5F6B62] sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div>
             <MedOnlyLogo />
-            <p className="mt-1 text-xs">Better Healthcare. Smarter Decisions. Lower Costs.</p>
+            <p className="mt-1.5 text-xs">Better Healthcare. Smarter Decisions. Lower Costs.</p>
           </div>
-          <div className="flex flex-wrap gap-5 text-xs">
-            <Link to="/login" className="hover:text-[#0D9488]">Patient Portal</Link>
-            <Link to="/admin/login" className="hover:text-[#0D9488]">Admin Portal</Link>
+          <div className="flex flex-wrap gap-5 text-xs font-medium">
+            <Link to="/login" className="hover:text-[#556E4F]">Patient Portal</Link>
+            <Link to="/admin/login" className="hover:text-[#556E4F]">Admin Portal</Link>
             <span>© {new Date().getFullYear()} MedOnly</span>
           </div>
         </div>
@@ -83,7 +87,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
 
 const PATIENT_NAV = [
   { to: '/patient/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/patient/assistant', label: 'AI Assistant', icon: Bot },
+  { to: '/patient/assistant', label: 'AI Assistant', icon: Sparkles },
   { to: '/patient/symptom-navigation', label: 'Symptom Guide', icon: Activity },
   { to: '/patient/hospitals', label: 'Hospitals', icon: Building2 },
   { to: '/patient/doctors', label: 'Doctors', icon: Stethoscope },
@@ -97,7 +101,22 @@ const PATIENT_NAV = [
   { to: '/patient/profile', label: 'Profile', icon: User },
 ];
 
-export function PatientLayout({ children }: { children: ReactNode }) {
+// Matches the 5-icon floating pill bottom navigation bar from the reference UI
+const FLOATING_DOCK_ITEMS = [
+  { to: '/patient/dashboard', label: 'Home', icon: Home },
+  { to: '/patient/hospitals', label: 'Search', icon: Search },
+  { to: '/patient/doctors', label: 'Appointments', icon: Calendar },
+  { to: '/patient/assistant', label: 'AI Assistant', icon: Sparkles },
+  { to: '/patient/medicines', label: 'Pharmacy', icon: Truck },
+];
+
+export function PatientLayout({
+  children,
+  fullBleed = false,
+}: {
+  children: ReactNode;
+  fullBleed?: boolean;
+}) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -108,29 +127,29 @@ export function PatientLayout({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC]">
+    <div className="sage-shell-bg flex min-h-screen">
       {open && (
         <div
-          className="fixed inset-0 z-30 bg-[#172B35]/30 lg:hidden"
+          className="fixed inset-0 z-40 bg-[#141B16]/25 backdrop-blur-xs lg:hidden"
           onClick={() => setOpen(false)}
         />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[#E2E8F0] bg-white transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-white/70 bg-white/75 backdrop-blur-xl transition-transform duration-200 lg:static lg:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[#DCE4DA]/70 px-5 py-4">
           <MedOnlyLogo to="/patient/dashboard" />
           <button
-            className="rounded p-1 text-[#64748B] lg:hidden"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#5F6B62] shadow-xs lg:hidden"
             onClick={() => setOpen(false)}
             aria-label="Close navigation"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
-        <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-3">
+        <nav className="no-scrollbar flex-1 space-y-1 overflow-y-auto px-3 py-4">
           {PATIENT_NAV.map((item) => {
             const Icon = item.icon;
             return (
@@ -139,10 +158,10 @@ export function PatientLayout({ children }: { children: ReactNode }) {
                 to={item.to}
                 onClick={() => setOpen(false)}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  `flex items-center gap-3 rounded-full px-3.5 py-2.5 text-sm font-medium transition-all ${
                     isActive
-                      ? 'bg-[#E8F7F4] text-[#0F766E]'
-                      : 'text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#172B35]'
+                      ? 'bg-[#6E8967] text-white shadow-[0_8px_18px_-8px_rgba(92,117,86,0.65)]'
+                      : 'text-[#5F6B62] hover:bg-white/80 hover:text-[#141B16]'
                   }`
                 }
               >
@@ -152,38 +171,51 @@ export function PatientLayout({ children }: { children: ReactNode }) {
             );
           })}
         </nav>
-        <div className="border-t border-[#E2E8F0] p-3">
-          <div className="mb-2 px-3">
-            <p className="truncate text-sm font-medium text-[#172B35]">{user?.fullName}</p>
-            <p className="truncate text-xs text-[#64748B]">{user?.email}</p>
+        <div className="border-t border-[#DCE4DA]/70 p-3.5">
+          <div className="mb-2.5 flex items-center gap-2.5 rounded-2xl bg-white/80 px-3 py-2.5">
+            <img
+              src="/images/user-avatar.jpg"
+              alt={user?.fullName || 'Patient avatar'}
+              className="h-9 w-9 rounded-full object-cover ring-2 ring-[#DCE6D9]"
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).style.display = 'none';
+              }}
+            />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-[#141B16]">{user?.fullName || 'Patient'}</p>
+              <p className="truncate text-[11px] text-[#5F6B62]">{user?.email}</p>
+            </div>
           </div>
           <button
             onClick={handleLogout}
-            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#FCE8E9] px-3 py-2 text-xs font-semibold text-[#9E2D34] hover:bg-[#F9D5D8] cursor-pointer transition-colors"
           >
-            <LogOut className="h-4 w-4" />
+            <LogOut className="h-3.5 w-3.5" />
             Sign Out
           </button>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-[#E2E8F0] bg-white px-4 py-3 sm:px-6">
-          <button
-            onClick={() => setOpen(true)}
-            className="rounded-lg p-2 text-[#64748B] hover:bg-[#F1F5F9] lg:hidden"
-            aria-label="Open navigation"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
-          <p className="hidden text-xs text-[#64748B] sm:block">
-            Better Healthcare. Smarter Decisions. Lower Costs.
-          </p>
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/60 bg-white/55 px-4 py-3 backdrop-blur-xl sm:px-6">
           <div className="flex items-center gap-3">
+            <button
+              onClick={() => setOpen(true)}
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#141B16] shadow-xs lg:hidden"
+              aria-label="Open navigation"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <span className="hidden rounded-full bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-[#556E4F] shadow-xs border border-white sm:inline-flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#6E8967]" />
+              Smart HealthCare • MedOnly
+            </span>
+          </div>
+          <div className="flex items-center gap-2.5">
             {user?.role === 'ADMIN' && (
               <Link
                 to="/admin/dashboard"
-                className="inline-flex items-center gap-1 rounded-lg bg-[#E8F7F4] px-2.5 py-1.5 text-xs font-medium text-[#0F766E]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#DCE6D9] px-3 py-1.5 text-xs font-semibold text-[#3F553B] hover:bg-[#CEDCCE]"
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
                 Admin
@@ -191,14 +223,52 @@ export function PatientLayout({ children }: { children: ReactNode }) {
             )}
             <Link
               to="/patient/notifications"
-              className="rounded-lg p-2 text-[#64748B] hover:bg-[#F1F5F9]"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#141B16] shadow-[0_6px_16px_-8px_rgba(20,27,22,0.2)] hover:bg-[#EFF3EE] transition-colors"
               aria-label="Notifications"
             >
-              <Bell className="h-4 w-4" />
+              <Bell className="h-[18px] w-[18px]" />
             </Link>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">{children}</main>
+
+        <main
+          className={
+            fullBleed
+              ? 'mx-auto w-full max-w-6xl flex-1 p-3 pb-28 sm:p-6 lg:pb-8'
+              : 'mx-auto w-full max-w-6xl flex-1 p-4 pb-28 sm:p-6 lg:pb-8'
+          }
+        >
+          {children}
+        </main>
+
+        {/* Floating frosted pill bottom navigation bar (matching Screen 1 in uploaded design) */}
+        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-30 flex justify-center px-4 lg:hidden">
+          <nav
+            aria-label="Quick navigation"
+            className="floating-pill-shadow pointer-events-auto flex items-center gap-1.5 rounded-full border border-white/80 bg-white/80 p-1.5 backdrop-blur-xl"
+          >
+            {FLOATING_DOCK_ITEMS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  aria-label={item.label}
+                  title={item.label}
+                  className={({ isActive }) =>
+                    `flex h-11 w-11 items-center justify-center rounded-full transition-all duration-200 ${
+                      isActive
+                        ? 'bg-[#6E8967] text-white shadow-[0_6px_16px_-4px_rgba(92,117,86,0.7)] scale-105'
+                        : 'text-[#141B16]/75 hover:bg-[#E4ECE2] hover:text-[#141B16]'
+                    }`
+                  }
+                >
+                  <Icon className="h-[19px] w-[19px]" />
+                </NavLink>
+              );
+            })}
+          </nav>
+        </div>
       </div>
     </div>
   );
@@ -214,20 +284,22 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC]">
-      <aside className="hidden w-60 flex-col border-r border-[#E2E8F0] bg-white md:flex">
-        <div className="border-b border-[#E2E8F0] px-5 py-4">
+    <div className="sage-shell-bg flex min-h-screen">
+      <aside className="hidden w-64 flex-col border-r border-white/70 bg-white/75 backdrop-blur-xl md:flex">
+        <div className="border-b border-[#DCE4DA]/70 px-5 py-4">
           <MedOnlyLogo to="/admin/dashboard" />
-          <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-[#0D9488]">
+          <p className="mt-2 inline-flex rounded-full bg-[#DCE6D9] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#3F553B]">
             Admin Console
           </p>
         </div>
-        <nav className="flex-1 space-y-1 p-3">
+        <nav className="flex-1 space-y-1 p-3.5">
           <NavLink
             to="/admin/dashboard"
             className={({ isActive }) =>
-              `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium ${
-                isActive ? 'bg-[#E8F7F4] text-[#0F766E]' : 'text-[#64748B] hover:bg-[#F8FAFC]'
+              `flex items-center gap-2.5 rounded-full px-3.5 py-2.5 text-sm font-medium transition-all ${
+                isActive
+                  ? 'bg-[#6E8967] text-white shadow-[0_8px_18px_-8px_rgba(92,117,86,0.65)]'
+                  : 'text-[#5F6B62] hover:bg-white/80'
               }`
             }
           >
@@ -235,21 +307,21 @@ export function AdminLayout({ children }: { children: ReactNode }) {
             Overview & Management
           </NavLink>
         </nav>
-        <div className="border-t border-[#E2E8F0] p-3">
-          <p className="truncate px-3 text-xs font-medium text-[#172B35]">{user?.email}</p>
+        <div className="border-t border-[#DCE4DA]/70 p-3.5">
+          <p className="truncate px-2 text-xs font-semibold text-[#141B16]">{user?.email}</p>
           <button
             onClick={handleLogout}
-            className="mt-2 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
+            className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-full bg-[#FCE8E9] px-3 py-2 text-xs font-semibold text-[#9E2D34] hover:bg-[#F9D5D8] cursor-pointer"
           >
-            <LogOut className="h-4 w-4" />
+            <LogOut className="h-3.5 w-3.5" />
             Sign Out
           </button>
         </div>
       </aside>
       <div className="flex flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-[#E2E8F0] bg-white px-6 py-3">
-          <span className="text-sm font-semibold text-[#172B35]">MedOnly Administration</span>
-          <Link to="/patient/dashboard" className="text-xs font-medium text-[#0D9488] hover:underline">
+        <header className="flex items-center justify-between border-b border-white/60 bg-white/55 px-6 py-3.5 backdrop-blur-xl">
+          <span className="text-sm font-semibold text-[#141B16]">MedOnly Administration</span>
+          <Link to="/patient/dashboard" className="rounded-full bg-[#DCE6D9] px-3.5 py-1.5 text-xs font-semibold text-[#3F553B] hover:bg-[#CEDCCE]">
             View Patient Portal
           </Link>
         </header>

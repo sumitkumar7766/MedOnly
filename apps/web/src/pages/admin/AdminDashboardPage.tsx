@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+﻿import { useQuery } from '@tanstack/react-query';
 import { Building2, FileSearch, Pill, Stethoscope, Users } from 'lucide-react';
 import type { AdminOverviewStats, PublicUser } from '@medonly/shared-types';
 import { apiRequest } from '../../services/api';
@@ -43,10 +43,10 @@ export function AdminDashboardPage() {
           </div>
 
           <Card className="mt-6">
-            <h2 className="mb-3 text-sm font-semibold text-[#172B35]">Integration Configuration Status</h2>
+            <h2 className="mb-3 text-sm font-semibold text-[#141B16]">Integration Configuration Status</h2>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-[#E2E8F0] text-[#64748B]">
+                <thead className="border-b border-[#DCE4DA] text-[#5F6B62]">
                   <tr>
                     <th className="py-2">Service</th>
                     <th className="py-2">Provider</th>
@@ -54,17 +54,17 @@ export function AdminDashboardPage() {
                     <th className="py-2">Details</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
+                <tbody className="divide-y divide-[#DCE4DA]">
                   {stats.integrations.map((i) => (
                     <tr key={i.name}>
-                      <td className="py-2.5 font-medium text-[#172B35]">{i.name}</td>
-                      <td className="py-2.5 text-[#64748B]">{i.provider}</td>
+                      <td className="py-2.5 font-medium text-[#141B16]">{i.name}</td>
+                      <td className="py-2.5 text-[#5F6B62]">{i.provider}</td>
                       <td className="py-2.5">
                         <Badge tone={i.configured ? 'success' : 'warning'}>
                           {i.configured ? 'CONFIGURED' : 'NOT CONFIGURED'}
                         </Badge>
                       </td>
-                      <td className="py-2.5 text-[#64748B]">{i.statusMessage}</td>
+                      <td className="py-2.5 text-[#5F6B62]">{i.statusMessage}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -75,10 +75,10 @@ export function AdminDashboardPage() {
       )}
 
       <Card className="mt-6">
-        <h2 className="mb-3 text-sm font-semibold text-[#172B35]">Registered Users</h2>
+        <h2 className="mb-3 text-sm font-semibold text-[#141B16]">Registered Users</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-[#E2E8F0] text-[#64748B]">
+            <thead className="border-b border-[#DCE4DA] text-[#5F6B62]">
               <tr>
                 <th className="py-2">Name</th>
                 <th className="py-2">Email</th>
@@ -86,11 +86,11 @@ export function AdminDashboardPage() {
                 <th className="py-2">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
+            <tbody className="divide-y divide-[#DCE4DA]">
               {(users.data?.items ?? []).map((u) => (
                 <tr key={u.id}>
-                  <td className="py-2.5 font-medium text-[#172B35]">{u.fullName}</td>
-                  <td className="py-2.5 text-[#64748B]">{u.email}</td>
+                  <td className="py-2.5 font-medium text-[#141B16]">{u.fullName}</td>
+                  <td className="py-2.5 text-[#5F6B62]">{u.email}</td>
                   <td className="py-2.5"><Badge tone={u.role === 'ADMIN' ? 'teal' : 'neutral'}>{u.role}</Badge></td>
                   <td className="py-2.5"><Badge tone={u.isActive ? 'success' : 'danger'}>{u.isActive ? 'Active' : 'Inactive'}</Badge></td>
                 </tr>
