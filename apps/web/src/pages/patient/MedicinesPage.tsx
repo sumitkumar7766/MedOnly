@@ -81,7 +81,7 @@ export function MedicinesPage() {
                       </p>
                     )}
                   </div>
-                </li>
+                </div>
               ))}
             </div>
           )}
