@@ -8,15 +8,20 @@ import { Alert, Button, Card, ErrorState, Input } from '../../components/ui';
 
 function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#EFF3EE] px-4 py-10">
+    <div className="relative flex min-h-screen flex-col items-center justify-center px-4 py-10">
+      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+        <div className="animate-glass-float absolute -left-24 top-16 h-72 w-72 rounded-full bg-[#DDF8EE]/80 blur-3xl" />
+        <div className="animate-glass-float-delayed absolute -right-24 top-28 h-80 w-80 rounded-full bg-[#DCEBFF]/80 blur-3xl" />
+        <div className="absolute bottom-16 left-1/3 h-72 w-72 rounded-full bg-[#EFE9FF]/70 blur-3xl" />
+      </div>
       <div className="mb-6">
         <MedOnlyLogo />
       </div>
-      <Card className="w-full max-w-md p-6">
-        <h1 className="text-xl font-bold text-[#141B16]">{title}</h1>
-        <p className="mt-1 text-sm text-[#5F6B62]">{subtitle}</p>
-        <div className="mt-5">{children}</div>
-      </Card>
+      <div className="glass-card-strong w-full max-w-md p-7">
+        <h1 className="text-2xl font-extrabold tracking-tight text-[#172B3A]">{title}</h1>
+        <p className="mt-1 text-sm text-[#667780]">{subtitle}</p>
+        <div className="mt-6">{children}</div>
+      </div>
     </div>
   );
 }
@@ -59,27 +64,27 @@ export function LoginPage() {
             type={showPassword ? 'text' : 'password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+            placeholder="Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢"
             required
           />
           <button
             type="button"
             onClick={() => setShowPassword((s) => !s)}
-            className="absolute right-3 top-9 text-[#5F6B62] hover:text-[#141B16]"
+            className="absolute right-3 top-9 text-[#667780] hover:text-[#172B3A]"
             aria-label={showPassword ? 'Hide password' : 'Show password'}
           >
             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
         </div>
         <div className="text-right">
-          <Link to="/forgot-password" className="text-xs font-medium text-[#6E8967] hover:underline">
+          <Link to="/forgot-password" className="text-xs font-medium text-[#0AA58F] hover:underline">
             Forgot password?
           </Link>
         </div>
         <Button type="submit" className="w-full" loading={loading}>Sign In</Button>
-        <p className="text-center text-xs text-[#5F6B62]">
+        <p className="text-center text-xs text-[#667780]">
           New to MedOnly?{' '}
-          <Link to="/register" className="font-semibold text-[#6E8967] hover:underline">
+          <Link to="/register" className="font-semibold text-[#0AA58F] hover:underline">
             Create an account
           </Link>
         </p>
@@ -131,9 +136,9 @@ export function RegisterPage() {
         <Input label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} hint="At least 8 characters with uppercase, lowercase, and a number." required />
         <Input label="Confirm Password" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
         <Button type="submit" className="w-full" loading={loading}>Create Account</Button>
-        <p className="text-center text-xs text-[#5F6B62]">
+        <p className="text-center text-xs text-[#667780]">
           Already registered?{' '}
-          <Link to="/login" className="font-semibold text-[#6E8967] hover:underline">
+          <Link to="/login" className="font-semibold text-[#0AA58F] hover:underline">
             Sign in
           </Link>
         </p>
@@ -166,7 +171,7 @@ export function AdminLoginPage() {
 
   return (
     <AuthShell title="Administrator Sign In" subtitle="Restricted portal for authorized MedOnly administrators.">
-      <div className="mb-4 flex items-center gap-2 rounded-2xl bg-[#DCE6D9] px-3 py-2 text-xs text-[#556E4F]">
+      <div className="mb-4 flex items-center gap-2 rounded-2xl bg-[#DDF8EE] px-3 py-2 text-xs text-[#087B70]">
         <ShieldCheck className="h-4 w-4" />
         Admin accounts are provisioned strictly via secure server configuration.
       </div>
@@ -213,13 +218,13 @@ export function ForgotPasswordPage() {
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && <ErrorState message={error} />}
         {message && (
-          <div className="rounded-2xl border border-[#BBF7D0] bg-[#F0FDF4] p-3 text-sm text-[#335E30]">
+          <div className="rounded-2xl border border-[#BBF7D0] bg-[#F0FDF4] p-3 text-sm text-[#1A7A50]">
             {message}
           </div>
         )}
         <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <Button type="submit" className="w-full" loading={loading}>Request Reset Link</Button>
-        <Link to="/login" className="block text-center text-xs font-medium text-[#6E8967] hover:underline">
+        <Link to="/login" className="block text-center text-xs font-medium text-[#0AA58F] hover:underline">
           Back to Sign In
         </Link>
       </form>
@@ -259,7 +264,7 @@ export function ResetPasswordPage() {
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && <ErrorState message={error} />}
         {done && (
-          <div className="rounded-2xl border border-[#BBF7D0] bg-[#F0FDF4] p-3 text-sm text-[#335E30]">
+          <div className="rounded-2xl border border-[#BBF7D0] bg-[#F0FDF4] p-3 text-sm text-[#1A7A50]">
             Password updated. Redirecting to sign in...
           </div>
         )}

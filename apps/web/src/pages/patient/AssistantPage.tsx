@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
-  ArrowLeft,
   ArrowUpRight,
+  Bot,
   Building2,
   Calculator,
   CalendarPlus,
@@ -12,12 +12,13 @@ import {
   Copy,
   FileSearch,
   MapPin,
-  MoreVertical,
   PhoneCall,
   Pill,
   Plus,
   RefreshCw,
   Send,
+  ShieldCheck,
+  Sparkles,
   Square,
   Stethoscope,
   Trash2,
@@ -38,36 +39,45 @@ import type {
 } from '@medonly/shared-types';
 import { apiRequest, streamAiChat } from '../../services/api';
 import { PatientLayout } from '../../components/layout/Layouts';
-import { Badge, ErrorState, formatINR } from '../../components/ui';
+import {
+  Badge,
+  Button,
+  ErrorState,
+  GlassChatBubble,
+  formatINR,
+} from '../../components/ui';
 
 const PRIMARY_PROMPTS = [
   {
     icon: Building2,
+    accent: 'bg-[#EAF3FF] text-[#285CA8]',
     label: 'Help me find an affordable hospital.',
     prompt: 'Help me find an affordable hospital in Indore for orthopedic care.',
   },
   {
     icon: Stethoscope,
+    accent: 'bg-[#DDF8EE] text-[#087B70]',
     label: 'Which specialist should I consider?',
     prompt: 'Mujhe 2 din se pet mein pain ho raha hai. Which specialist should I consider?',
   },
   {
     icon: Calculator,
+    accent: 'bg-[#F3EEFF] text-[#6448BA]',
     label: 'Estimate my treatment expenses.',
     prompt: 'Estimate treatment expenses for cataract surgery in Indore.',
   },
   {
     icon: FileSearch,
+    accent: 'bg-[#FFF3E3] text-[#B36B12]',
     label: 'Explain my medical bill.',
-    prompt: 'Explain my latest uploaded medical bill and highlight any flagged items.',
+    prompt: 'Explain my latest uploaded medical bill and highlight any items needing review.',
   },
 ];
 
 const SECONDARY_PROMPTS = [
-  { icon: Building2, label: 'Compare hospitals in my city.', prompt: 'Compare hospitals in Indore.' },
-  { icon: Pill, label: 'Compare medicine prices.', prompt: 'Compare medicine prices for Paracetamol 500mg.' },
+  { label: 'Compare hospitals in my city.', prompt: 'Compare hospitals in Indore.' },
+  { label: 'Compare medicine prices.', prompt: 'Compare medicine prices for Paracetamol 500mg.' },
   {
-    icon: CalendarPlus,
     label: 'Help me prepare for a hospital visit.',
     prompt: 'Help me prepare a checklist and questions for my upcoming hospital visit.',
   },
@@ -90,25 +100,25 @@ interface DraftAssistantMessage {
   limitations?: string[];
   model?: string | null;
   streaming?: boolean;
+  createdAt?: string;
 }
 
 function tierBadge(tier?: string) {
   if (tier === 'MORE_AFFORDABLE') return <Badge tone="success">More affordable</Badge>;
-  if (tier === 'MID_RANGE') return <Badge tone="sage">Mid-range</Badge>;
+  if (tier === 'MID_RANGE') return <Badge tone="info">Mid-range</Badge>;
   if (tier === 'HIGHER_ESTIMATED_COST') return <Badge tone="warning">Higher est. cost</Badge>;
   return null;
 }
 
 export function AssistantPage() {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [input, setInput] = useState('');
   const [city, setCity] = useState('');
+  const [languageHint, setLanguageHint] = useState<'auto' | 'english' | 'hindi' | 'hinglish'>('auto');
   const [error, setError] = useState('');
-  const [showHistory, setShowHistory] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
   const [localMessages, setLocalMessages] = useState<DraftAssistantMessage[]>([]);
@@ -162,6 +172,7 @@ export function AssistantPage() {
           sources: m.sources,
           limitations: m.limitations,
           model: m.model,
+          createdAt: m.createdAt,
         })),
       );
       setLiveContext(activeConv.data.conversation.contextState || {});
@@ -203,7 +214,7 @@ export function AssistantPage() {
     try {
       await navigator.clipboard.writeText(text);
       setCopiedId(id);
-      setTimeout(() => setCopiedId(null), 1800);
+      setTimeout(() => setCopiedId(null), 1600);
     } catch {
       // clipboard unavailable
     }
@@ -217,12 +228,16 @@ export function AssistantPage() {
     setInput('');
     setLastUserPrompt(trimmed);
 
+    const payloadMsg =
+      languageHint !== 'auto' ? `${trimmed}` : trimmed;
+    const nowIso = new Date().toISOString();
     const userMsgId = `tmp-u-${Date.now()}`;
     const assistantMsgId = `tmp-a-${Date.now()}`;
+
     setLocalMessages((prev) => [
       ...prev,
-      { id: userMsgId, role: 'user', content: trimmed },
-      { id: assistantMsgId, role: 'assistant', content: '', streaming: true },
+      { id: userMsgId, role: 'user', content: payloadMsg, createdAt: nowIso },
+      { id: assistantMsgId, role: 'assistant', content: '', streaming: true, createdAt: nowIso },
     ]);
 
     const controller = new AbortController();
@@ -234,7 +249,7 @@ export function AssistantPage() {
     try {
       await streamAiChat(
         {
-          message: trimmed,
+          message: payloadMsg,
           conversationId: activeId ?? undefined,
           city: city.trim() || undefined,
         },
@@ -318,7 +333,9 @@ export function AssistantPage() {
           },
           onError: (message) => {
             setError(message);
-            setLocalMessages((prev) => prev.filter((m) => m.id !== assistantMsgId || m.content.trim().length > 0));
+            setLocalMessages((prev) =>
+              prev.filter((m) => m.id !== assistantMsgId || m.content.trim().length > 0),
+            );
           },
         },
         controller.signal,
@@ -348,595 +365,451 @@ export function AssistantPage() {
   const aiStatus = statusQuery.data;
 
   return (
-    <PatientLayout fullBleed>
-      <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
-        {/* Main AI Assistant Panel */}
-        <div className="sage-ai-gradient relative flex min-h-[calc(100vh-140px)] flex-col overflow-hidden rounded-[34px] border border-white/60 p-5 shadow-[0_24px_48px_-20px_rgba(45,66,46,0.38)] sm:p-7">
-          {/* Top Bar */}
-          <div className="relative z-10 flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => (localMessages.length > 0 ? handleNewChat() : navigate('/patient/dashboard'))}
-              aria-label="Back"
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/18 text-white backdrop-blur-md hover:bg-white/30 transition-colors cursor-pointer"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              {aiStatus && (
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold backdrop-blur-md ${
-                    aiStatus.llmConfigured
-                      ? 'border-white/30 bg-white/18 text-white'
-                      : 'border-[#F0D59E]/60 bg-[#FCF6E9]/90 text-[#8F5B10]'
-                  }`}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      aiStatus.llmConfigured ? 'bg-[#D7F5D3]' : 'bg-[#B9781A]'
-                    }`}
-                  />
-                  {aiStatus.llmConfigured
-                    ? `OpenRouter • ${aiStatus.model?.split('/').pop() || 'Ready'}`
-                    : 'OpenRouter Key Not Configured'}
-                </span>
-              )}
-              {localMessages.length > 0 && (
-                <button
-                  type="button"
-                  onClick={handleNewChat}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/18 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-md hover:bg-white/30 cursor-pointer"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  New Chat
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setShowHistory((v) => !v)}
-                aria-label="Conversation options"
-                className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/18 text-white backdrop-blur-md hover:bg-white/30 transition-colors cursor-pointer lg:hidden"
-              >
-                <MoreVertical className="h-5 w-5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Mobile History Drawer */}
-          {showHistory && (
-            <div className="relative z-20 mt-3 rounded-2xl border border-white/60 bg-white/95 p-3 backdrop-blur-lg lg:hidden">
-              <p className="mb-2 px-1 text-[11px] font-bold uppercase tracking-wider text-[#5F6B62]">
-                Conversation History
-              </p>
-              {(convList.data?.items ?? []).length === 0 ? (
-                <p className="px-1 py-2 text-xs text-[#5F6B62]">No saved conversations yet.</p>
-              ) : (
-                <ul className="space-y-1">
-                  {convList.data!.items.map((c) => (
-                    <li
-                      key={c.id}
-                      className="flex items-center justify-between rounded-xl px-2.5 py-1.5 text-xs hover:bg-[#E4ECE2]"
-                    >
-                      <button
-                        onClick={() => {
-                          setActiveId(c.id);
-                          setShowHistory(false);
-                        }}
-                        className="truncate text-left font-medium text-[#141B16] cursor-pointer"
-                      >
-                        {c.title}
-                      </button>
-                      <button
-                        onClick={() => deleteMutation.mutate(c.id)}
-                        className="ml-2 text-[#8A958D] hover:text-[#C9444B] cursor-pointer"
-                        aria-label="Delete conversation"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-
-          {/* Active Context Memory Pills */}
-          {(liveContext.city || liveContext.specialty || liveContext.treatment || liveContext.budgetMax) && (
-            <div className="relative z-10 mt-3 flex flex-wrap gap-1.5">
-              {liveContext.city && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
-                  <MapPin className="h-3 w-3" /> {liveContext.city}
-                </span>
-              )}
-              {liveContext.specialty && (
-                <span className="rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
-                  {liveContext.specialty}
-                </span>
-              )}
-              {liveContext.treatment && (
-                <span className="rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
-                  {liveContext.treatment}
-                </span>
-              )}
-              {liveContext.budgetMax && (
-                <span className="rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
-                  Budget ≤ {formatINR(liveContext.budgetMax)}
-                </span>
-              )}
-            </div>
-          )}
-
-          {/* Body */}
-          <div className="relative z-10 flex flex-1 flex-col justify-between pt-4">
-            {localMessages.length === 0 ? (
-              <>
-                <div className="mx-auto w-full max-w-2xl text-left">
-                  <h1 className="text-[30px] font-semibold leading-tight tracking-tight text-white sm:text-[36px]">
-                    Your healthcare journey starts here.
-                  </h1>
-                  <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/85">
-                    Tell me what healthcare help you need. I&apos;ll help you understand your options
-                    and compare available information — in English, Hindi, or Hinglish.
-                  </p>
-                </div>
-
-                {/* Centerpiece 3D Sage Glass Torus Orb */}
-                <div className="my-4 flex items-center justify-center">
-                  <div className="relative flex h-44 w-44 items-center justify-center sm:h-52 sm:w-52">
-                    <div className="absolute inset-3 rounded-full bg-white/20 blur-2xl" />
-                    <img
-                      src="/images/ai-orb.jpg"
-                      alt="MedOnly AI Health Guide orb"
-                      className="animate-orb-float relative z-10 h-full w-full rounded-full object-cover shadow-[0_18px_40px_-16px_rgba(40,60,40,0.35)]"
-                      style={{
-                        maskImage: 'radial-gradient(circle, black 64%, transparent 98%)',
-                        WebkitMaskImage: 'radial-gradient(circle, black 64%, transparent 98%)',
-                      }}
-                    />
-                  </div>
-                </div>
-
-                {/* 2x2 Frosted Prompt Cards */}
-                <div className="mx-auto grid w-full max-w-2xl grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  {PRIMARY_PROMPTS.map((card) => {
-                    const Icon = card.icon;
-                    return (
-                      <button
-                        key={card.label}
-                        type="button"
-                        onClick={() => void sendMessage(card.prompt)}
-                        className="glass-prompt-card group flex min-h-[104px] flex-col justify-between rounded-[24px] p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/88 cursor-pointer"
-                      >
-                        <div className="flex w-full items-start justify-between">
-                          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#6E8967] text-white shadow-xs">
-                            <Icon className="h-[17px] w-[17px]" />
-                          </span>
-                          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#141B16] shadow-xs transition-transform group-hover:scale-105">
-                            <ArrowUpRight className="h-4 w-4" />
-                          </span>
-                        </div>
-                        <p className="mt-3 text-[13px] font-semibold leading-snug text-[#141B16]">
-                          {card.label}
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Additional 3 suggested prompts */}
-                <div className="mx-auto mt-3 flex w-full max-w-2xl flex-wrap gap-2 pb-4">
-                  {SECONDARY_PROMPTS.map((p) => (
-                    <button
-                      key={p.label}
-                      type="button"
-                      onClick={() => void sendMessage(p.prompt)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-white/50 bg-white/75 px-3.5 py-1.5 text-xs font-semibold text-[#141B16] backdrop-blur-sm hover:bg-white cursor-pointer"
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col space-y-4 overflow-y-auto pb-5">
-                {localMessages.map((m) => (
-                  <div
-                    key={m.id}
-                    className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
-                  >
-                    <div
-                      className={`w-fit max-w-[92%] rounded-[24px] px-4 py-3.5 text-sm shadow-sm sm:max-w-[85%] ${
-                        m.role === 'user'
-                          ? 'bg-[#0B0D0C] text-white'
-                          : m.emergency || m.safetyMetadata?.level === 'EMERGENCY'
-                            ? 'border border-[#F3C6C9] bg-[#FCE8E9] text-[#9E2D34]'
-                            : 'bg-white/94 text-[#141B16] backdrop-blur-md'
-                      }`}
-                    >
-                      {(m.emergency || m.safetyMetadata?.level === 'EMERGENCY') && (
-                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#9E2D34]/10 px-3 py-2 text-xs font-bold text-[#9E2D34]">
-                          <span className="inline-flex items-center gap-1.5">
-                            <AlertTriangle className="h-4 w-4" />
-                            Emergency Safety Alert
-                          </span>
-                          <span className="inline-flex items-center gap-1">
-                            <PhoneCall className="h-3.5 w-3.5" /> Call 112 / 108 (India)
-                          </span>
-                        </div>
-                      )}
-
-                      {m.safetyMetadata?.level === 'URGENT' && (
-                        <div className="mb-2 flex items-center gap-1.5 rounded-xl bg-[#FCF6E9] px-3 py-1.5 text-xs font-semibold text-[#8F5B10]">
-                          <AlertTriangle className="h-3.5 w-3.5" />
-                          Prompt doctor evaluation recommended today.
-                        </div>
-                      )}
-
-                      <p className="whitespace-pre-wrap leading-relaxed">
-                        {m.content || (m.streaming ? 'Thinking...' : '')}
-                        {m.streaming && (
-                          <span className="ml-1 inline-block h-3.5 w-1.5 animate-pulse rounded-sm bg-[#6E8967]" />
-                        )}
-                      </p>
-
-                      {/* Suggested Specialties */}
-                      {(m.suggestedSpecialties ?? []).length > 0 && (
-                        <div className="mt-3 flex flex-wrap gap-1.5">
-                          {m.suggestedSpecialties!.map((s) => (
-                            <Badge key={s.specialty} tone={s.urgencyHint === 'EMERGENCY' ? 'danger' : 'sage'}>
-                              {s.specialty}
-                            </Badge>
-                          ))}
-                        </div>
-                      )}
-
-                      {/* Hospital Cards */}
-                      {(m.hospitalResults ?? []).length > 0 && (
-                        <div className="mt-3 space-y-2">
-                          <p className="text-[11px] font-bold uppercase tracking-wider text-[#5F6B62]">
-                            Hospital Options (MedOnly Records)
-                          </p>
-                          <div className="grid gap-2 sm:grid-cols-2">
-                            {m.hospitalResults!.map((h) => (
-                              <div
-                                key={h.id}
-                                className="rounded-2xl border border-[#DCE4DA] bg-[#F5F8F4] p-3 text-xs"
-                              >
-                                <div className="flex items-start justify-between gap-2">
-                                  <p className="font-bold text-[#141B16]">{h.name}</p>
-                                  {tierBadge(h.affordabilityTier)}
-                                </div>
-                                <p className="mt-0.5 text-[#5F6B62]">
-                                  {h.city}, {h.state} • {h.hospitalType.replace(/_/g, ' ')}
-                                </p>
-                                {h.estimatedMinCost != null && h.estimatedMaxCost != null && (
-                                  <p className="mt-1.5 font-semibold text-[#556E4F]">
-                                    Est. {formatINR(h.estimatedMinCost)} – {formatINR(h.estimatedMaxCost)}
-                                    {h.treatmentName ? ` (${h.treatmentName})` : ''}
-                                  </p>
-                                )}
-                                <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                                  <Badge tone={h.verificationStatus === 'VERIFIED' ? 'success' : 'warning'}>
-                                    {h.verificationStatus.replace(/_/g, ' ')}
-                                  </Badge>
-                                  {h.directionsUrl && (
-                                    <a
-                                      href={h.directionsUrl}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                      className="font-semibold text-[#556E4F] hover:underline"
-                                    >
-                                      Directions ↗
-                                    </a>
-                                  )}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Cost Comparison Cards */}
-                      {(m.costResults ?? []).length > 0 && (
-                        <div className="mt-3 space-y-2">
-                          <p className="text-[11px] font-bold uppercase tracking-wider text-[#5F6B62]">
-                            Cost Estimates (Not Guaranteed Final Bills)
-                          </p>
-                          <div className="grid gap-2">
-                            {m.costResults!.map((c, idx) => (
-                              <div
-                                key={`${c.treatmentName}-${idx}`}
-                                className="rounded-2xl border border-[#DCE4DA] bg-[#F5F8F4] p-3 text-xs"
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="font-bold text-[#141B16]">
-                                    {c.treatmentName} {c.hospitalName ? `• ${c.hospitalName}` : `• ${c.city}`}
-                                  </span>
-                                  {tierBadge(c.affordabilityTier)}
-                                </div>
-                                <p className="mt-1 text-sm font-bold text-[#556E4F]">
-                                  {c.minimumCost != null && c.maximumCost != null
-                                    ? `${formatINR(c.minimumCost)} – ${formatINR(c.maximumCost)}`
-                                    : 'Pricing unavailable'}
-                                </p>
-                                <p className="text-[11px] text-[#5F6B62]">
-                                  Room: {String(c.roomCategory).replace(/_/g, ' ')} • Scope: {c.scope.replace(/_/g, ' ')}
-                                </p>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Doctor Cards */}
-                      {(m.doctorResults ?? []).length > 0 && (
-                        <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                          {m.doctorResults!.map((d) => (
-                            <div
-                              key={d.id}
-                              className="rounded-2xl border border-[#DCE4DA] bg-[#F5F8F4] p-3 text-xs"
-                            >
-                              <p className="font-bold text-[#141B16]">{d.fullName}</p>
-                              <p className="text-[#556E4F]">{d.specialty}</p>
-                              <p className="mt-1 text-[#5F6B62]">
-                                {d.city} • Fee: {formatINR(d.consultationFee)}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {/* Medicine Cards */}
-                      {(m.medicineResults ?? []).length > 0 && (
-                        <div className="mt-3 space-y-1.5">
-                          <p className="text-[11px] font-bold uppercase tracking-wider text-[#5F6B62]">
-                            Medicine Catalog Comparison
-                          </p>
-                          {m.medicineResults!.map((med, i) => (
-                            <div
-                              key={`${med.brandName}-${i}`}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#DCE4DA] bg-[#F5F8F4] p-2.5 text-xs"
-                            >
-                              <div>
-                                <p className="font-bold text-[#141B16]">{med.brandName}</p>
-                                <p className="text-[#5F6B62]">
-                                  {med.genericName} • {med.dosageForm} • {med.releaseType}
-                                </p>
-                              </div>
-                              <div className="text-right">
-                                <p className="font-bold text-[#556E4F]">
-                                  {formatINR(med.price)} ({med.packSize} {med.packUnit})
-                                </p>
-                                {med.isEquivalent === false && (
-                                  <span className="text-[10px] font-semibold text-[#8F5B10]">
-                                    Not strictly equivalent
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {/* Structured Guidance */}
-                      {m.guidance && (m.guidance.nextSteps.length > 0 || m.guidance.considerations.length > 0) && (
-                        <div className="mt-3 rounded-2xl bg-[#EFF3EE] p-3 text-xs text-[#3C463E]">
-                          {m.guidance.nextSteps.length > 0 && (
-                            <>
-                              <p className="font-bold text-[#141B16]">Suggested Next Steps</p>
-                              <ul className="mt-1 list-disc space-y-0.5 pl-4">
-                                {m.guidance.nextSteps.slice(0, 3).map((step) => (
-                                  <li key={step}>{step}</li>
-                                ))}
-                              </ul>
-                            </>
-                          )}
-                          {(m.limitations ?? []).length > 0 && (
-                            <p className="mt-2 text-[11px] text-[#5F6B62]">
-                              <strong>Limitations:</strong> {m.limitations!.join(' ')}
-                            </p>
-                          )}
-                        </div>
-                      )}
-
-                      {/* Sources + Model + Actions */}
-                      {m.role === 'assistant' && !m.streaming && (
-                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E4ECE2] pt-2 text-[11px] text-[#5F6B62]">
-                          <div className="flex flex-wrap items-center gap-2">
-                            {m.model && <span className="font-medium">Model: {m.model}</span>}
-                            {(m.sources ?? []).length > 0 && (
-                              <span>
-                                Sources: {m.sources!.map((s) => s.name).slice(0, 2).join(', ')}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => void handleCopy(m.id, m.content)}
-                              className="inline-flex items-center gap-1 rounded-full bg-[#EFF3EE] px-2.5 py-1 font-semibold hover:bg-[#DCE6D9] cursor-pointer"
-                            >
-                              {copiedId === m.id ? (
-                                <>
-                                  <Check className="h-3 w-3" /> Copied
-                                </>
-                              ) : (
-                                <>
-                                  <Copy className="h-3 w-3" /> Copy
-                                </>
-                              )}
-                            </button>
-                            {lastUserPrompt && (
-                              <button
-                                type="button"
-                                onClick={() => void sendMessage(lastUserPrompt)}
-                                className="inline-flex items-center gap-1 rounded-full bg-[#EFF3EE] px-2.5 py-1 font-semibold hover:bg-[#DCE6D9] cursor-pointer"
-                              >
-                                <RefreshCw className="h-3 w-3" /> Retry
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Follow-up Question Chips */}
-                    {m.role === 'assistant' && !m.streaming && (m.followUpQuestions ?? []).length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {m.followUpQuestions!.slice(0, 2).map((q) => (
-                          <button
-                            key={q}
-                            type="button"
-                            onClick={() => setInput(q)}
-                            className="rounded-full border border-white/40 bg-white/75 px-3 py-1 text-[11px] font-medium text-[#141B16] hover:bg-white cursor-pointer"
-                          >
-                            {q}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-                <div ref={bottomRef} />
-              </div>
-            )}
-
-            {error && (
-              <div className="mx-auto mb-3 w-full max-w-2xl">
-                <ErrorState message={error} />
-              </div>
-            )}
-
-            {/* City hint + Solid Black Input Bar */}
-            <div className="mx-auto w-full max-w-2xl space-y-2">
-              <div className="flex items-center gap-2">
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-white/22 px-3 py-1 text-xs text-white backdrop-blur-sm">
-                  <MapPin className="h-3.5 w-3.5" />
-                  <input
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    placeholder="City (optional, e.g. Indore)"
-                    className="w-40 bg-transparent text-xs text-white placeholder:text-white/70 focus:outline-none"
-                  />
-                </div>
-                <span className="text-[11px] text-white/75">
-                  Guide only — final decisions stay with you &amp; your doctor.
-                </span>
-              </div>
-
-              <form
-                onSubmit={handleSubmit}
-                className="flex items-center gap-2 rounded-full bg-[#0B0D0C] py-2 pl-5 pr-2.5 shadow-[0_14px_30px_-10px_rgba(11,13,12,0.55)]"
-              >
-                <input
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder="Ask in English, Hindi, or Hinglish..."
-                  className="min-w-0 flex-1 bg-transparent py-2 text-sm text-white placeholder:text-white/55 focus:outline-none"
-                />
-                {isStreaming ? (
-                  <button
-                    type="button"
-                    onClick={handleStop}
-                    aria-label="Stop generation"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/20 text-white hover:bg-white/30 cursor-pointer"
-                  >
-                    <Square className="h-4 w-4 fill-white" />
-                  </button>
-                ) : (
-                  <button
-                    type="submit"
-                    disabled={!input.trim()}
-                    aria-label="Send message"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/14 text-white hover:bg-white/25 disabled:opacity-45 transition-colors cursor-pointer"
-                  >
-                    <Send className="h-[18px] w-[18px]" />
-                  </button>
-                )}
-              </form>
-            </div>
-          </div>
-        </div>
-
-        {/* Desktop Conversation History Rail */}
-        <aside className="glass-surface hidden flex-col rounded-[28px] p-4 shadow-xs lg:flex">
+    <PatientLayout>
+      <div className="grid gap-4 lg:grid-cols-[270px_1fr]">
+        {/* Conversation History Sidebar */}
+        <aside className="glass-card flex flex-col p-4 lg:max-h-[calc(100vh-140px)]">
           <div className="mb-3 flex items-center justify-between">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#5F6B62]">History</p>
-            <button
-              type="button"
-              onClick={handleNewChat}
-              className="inline-flex items-center gap-1 rounded-full bg-[#DCE6D9] px-2.5 py-1 text-[11px] font-semibold text-[#3F553B] hover:bg-[#CEDCCE] cursor-pointer"
-            >
-              <Plus className="h-3 w-3" />
-              New
-            </button>
+            <p className="text-xs font-bold uppercase tracking-wider text-[#667780]">
+              Conversations
+            </p>
+            <Button size="sm" variant="secondary" onClick={handleNewChat}>
+              <Plus className="h-3.5 w-3.5" /> New
+            </Button>
           </div>
 
-          {(convList.data?.items ?? []).length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#C5D1C2] p-4 text-center">
-              <p className="text-xs font-medium text-[#5F6B62]">No saved conversations yet.</p>
-              <p className="mt-1 text-[11px] text-[#8A958D]">
-                Start a chat on the left to compare hospitals, costs, bills, or medicines.
-              </p>
+          <div className="mb-3 space-y-2">
+            <div className="flex items-center gap-2 rounded-2xl border border-[#172B3A]/10 bg-white/85 px-3 py-2 text-xs">
+              <MapPin className="h-3.5 w-3.5 text-[#0AA58F]" />
+              <input
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder="City (optional, e.g. Indore)"
+                className="min-w-0 flex-1 bg-transparent text-[#182B35] placeholder:text-[#899AA3] focus:outline-none"
+              />
             </div>
-          ) : (
-            <ul className="space-y-1.5 overflow-y-auto">
-              {convList.data!.items.map((c) => (
-                <li
+
+            <select
+              value={languageHint}
+              onChange={(e) => setLanguageHint(e.target.value as typeof languageHint)}
+              aria-label="Language preference"
+              className="w-full rounded-2xl border border-[#172B3A]/10 bg-white/85 px-3 py-2 text-xs font-medium text-[#182B35] focus:border-[#0AA58F] focus:outline-none"
+            >
+              <option value="auto">Language: Auto (EN / HI / Hinglish)</option>
+              <option value="english">English</option>
+              <option value="hindi">हिन्दी (Hindi)</option>
+              <option value="hinglish">Hinglish</option>
+            </select>
+          </div>
+
+          <div className="flex-1 space-y-1.5 overflow-y-auto">
+            {(convList.data?.items ?? []).length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-[#CBD7DB] bg-white/40 p-4 text-center">
+                <p className="text-xs font-medium text-[#667780]">No saved conversations yet.</p>
+              </div>
+            ) : (
+              convList.data!.items.map((c) => (
+                <div
                   key={c.id}
-                  className={`flex items-center justify-between rounded-2xl px-3 py-2.5 text-xs transition-colors ${
+                  className={`flex items-center justify-between rounded-2xl px-3 py-2 text-xs transition-all ${
                     activeId === c.id
-                      ? 'bg-[#6E8967] text-white'
-                      : 'bg-white/75 text-[#141B16] hover:bg-white'
+                      ? 'bg-[#DDF8EE] font-semibold text-[#087B70]'
+                      : 'bg-white/60 text-[#182B35] hover:bg-white'
                   }`}
                 >
                   <button
                     onClick={() => setActiveId(c.id)}
-                    className="min-w-0 flex-1 truncate text-left font-semibold cursor-pointer"
+                    className="min-w-0 flex-1 truncate text-left cursor-pointer"
                   >
                     {c.title}
                   </button>
                   <button
                     onClick={() => deleteMutation.mutate(c.id)}
-                    className={`ml-2 cursor-pointer ${
-                      activeId === c.id
-                        ? 'text-white/75 hover:text-white'
-                        : 'text-[#8A958D] hover:text-[#C9444B]'
-                    }`}
+                    className="ml-2 text-[#899AA3] hover:text-[#DC2626] cursor-pointer"
                     aria-label="Delete conversation"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
-                </li>
-              ))}
-            </ul>
-          )}
+                </div>
+              ))
+            )}
+          </div>
 
-          <div className="mt-auto space-y-2.5 pt-4">
-            <div className="rounded-2xl bg-[#EFF3EE] p-3 text-[11px] leading-relaxed text-[#5F6B62]">
-              <p className="font-bold text-[#3F553B]">AI Safety &amp; Autonomy</p>
+          <div className="mt-4 space-y-2 border-t border-[#172B3A]/6 pt-3">
+            <div className="rounded-2xl bg-[#EFFAF6] p-3 text-[11px] leading-relaxed text-[#667780]">
+              <p className="inline-flex items-center gap-1 font-bold text-[#087B70]">
+                <ShieldCheck className="h-3.5 w-3.5" /> Guide, not a doctor
+              </p>
               <p className="mt-1">
-                MedOnly AI guides, explains, and compares verified backend records. It never
-                diagnoses, prescribes, or chooses on your behalf. Emergency? Call 112 / 108.
+                MedOnly AI compares verified backend records and explains options. It never
+                diagnoses or prescribes. Emergency? Call 112 / 108.
               </p>
             </div>
             {aiStatus && (
-              <div className="rounded-2xl border border-[#DCE4DA] bg-white/80 p-3 text-[11px] text-[#5F6B62]">
-                <p className="font-bold text-[#141B16]">Provider Status</p>
-                <p className="mt-0.5">
-                  Provider: <strong className="uppercase">{aiStatus.provider}</strong>
-                </p>
-                <p className="truncate">
-                  Model: {aiStatus.llmConfigured ? aiStatus.model : 'Not configured'}
-                </p>
-                <p className="mt-1 text-[10px] text-[#8A958D]">
-                  {aiStatus.toolsEnabled.length} approved backend tools enabled
-                </p>
+              <div className="flex items-center justify-between rounded-2xl border border-white bg-white/75 px-3 py-2 text-[11px]">
+                <span className="font-semibold text-[#172B3A]">
+                  {aiStatus.llmConfigured ? `OpenRouter • ${aiStatus.model?.split('/').pop()}` : 'OpenRouter Unconfigured'}
+                </span>
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    aiStatus.llmConfigured ? 'bg-[#39B980]' : 'bg-[#F2A34A]'
+                  }`}
+                  aria-hidden="true"
+                />
               </div>
             )}
           </div>
         </aside>
+
+        {/* Main Glass Conversational Workspace */}
+        <section className="glass-card-strong flex min-h-[calc(100vh-140px)] flex-col overflow-hidden p-0">
+          {/* Header */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#172B3A]/6 bg-white/60 px-5 py-3.5">
+            <div className="flex items-center gap-3">
+              <span className="bg-teal-gradient flex h-10 w-10 items-center justify-center rounded-2xl text-white shadow-sm">
+                <Bot className="h-5 w-5" />
+              </span>
+              <div>
+                <h1 className="text-base font-bold text-[#172B3A]">MedOnly AI Healthcare Guide</h1>
+                <p className="text-xs text-[#667780]">
+                  Navigation &amp; cost transparency • Grounded in MedOnly backend records
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {liveContext.city && <Badge tone="info">{liveContext.city}</Badge>}
+              {liveContext.specialty && <Badge tone="teal">{liveContext.specialty}</Badge>}
+              {liveContext.budgetMax && (
+                <Badge tone="purple">≤ {formatINR(liveContext.budgetMax)}</Badge>
+              )}
+              {localMessages.length > 0 && (
+                <Button size="sm" variant="ghost" onClick={handleNewChat}>
+                  <Plus className="h-3.5 w-3.5" /> New chat
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {/* Messages Area */}
+          <div className="flex-1 space-y-4 overflow-y-auto bg-gradient-to-b from-[#F8FBFA]/40 via-[#EFFAF6]/35 to-[#F1F7FF]/40 p-5">
+            {localMessages.length === 0 ? (
+              <div className="mx-auto max-w-2xl py-6">
+                <div className="text-center">
+                  <span className="inline-flex h-14 w-14 items-center justify-center rounded-3xl bg-[#DDF8EE] text-[#087B70] shadow-xs">
+                    <Sparkles className="h-7 w-7" />
+                  </span>
+                  <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-[#172B3A]">
+                    Your healthcare journey starts here.
+                  </h2>
+                  <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-[#667780]">
+                    Tell me what healthcare help you need. I&apos;ll help you understand your options
+                    and compare available information — in English, Hindi, or Hinglish.
+                  </p>
+                </div>
+
+                <div className="mt-7 grid gap-3 sm:grid-cols-2">
+                  {PRIMARY_PROMPTS.map((p) => {
+                    const Icon = p.icon;
+                    return (
+                      <button
+                        key={p.label}
+                        type="button"
+                        onClick={() => void sendMessage(p.prompt)}
+                        className="glass-card group flex items-start justify-between gap-3 p-4 text-left transition-all hover:-translate-y-0.5 hover:border-[#0AA58F]/35 cursor-pointer"
+                      >
+                        <div className="flex items-start gap-3">
+                          <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${p.accent}`}>
+                            <Icon className="h-5 w-5" />
+                          </span>
+                          <p className="pt-0.5 text-sm font-semibold text-[#172B3A] group-hover:text-[#087B70]">
+                            {p.label}
+                          </p>
+                        </div>
+                        <ArrowUpRight className="h-4 w-4 shrink-0 text-[#899AA3] group-hover:text-[#0AA58F]" />
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-4 flex flex-wrap justify-center gap-2">
+                  {SECONDARY_PROMPTS.map((p) => (
+                    <button
+                      key={p.label}
+                      type="button"
+                      onClick={() => void sendMessage(p.prompt)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#172B3A]/10 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-[#182B35] hover:border-[#0AA58F]/35 hover:bg-white cursor-pointer"
+                    >
+                      <CalendarPlus className="h-3.5 w-3.5 text-[#0AA58F]" />
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              localMessages.map((m) => (
+                <div
+                  key={m.id}
+                  className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
+                >
+                  <GlassChatBubble
+                    role={m.role}
+                    tone={
+                      m.emergency || m.safetyMetadata?.level === 'EMERGENCY'
+                        ? 'emergency'
+                        : m.safetyMetadata?.level === 'URGENT'
+                          ? 'urgent'
+                          : 'default'
+                    }
+                  >
+                    {(m.emergency || m.safetyMetadata?.level === 'EMERGENCY') && (
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#DC2626]/10 px-3 py-2 text-xs font-bold text-[#8F2424]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <AlertTriangle className="h-4 w-4" /> Emergency Safety Alert
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <PhoneCall className="h-3.5 w-3.5" /> India: 112 / 108
+                        </span>
+                      </div>
+                    )}
+
+                    {m.safetyMetadata?.level === 'URGENT' && (
+                      <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#FEF4E4] px-3 py-1 text-xs font-semibold text-[#9A6012]">
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                        Prompt evaluation recommended today
+                      </div>
+                    )}
+
+                    <p className="whitespace-pre-wrap leading-relaxed">
+                      {m.content || (m.streaming ? 'Thinking...' : '')}
+                      {m.streaming && (
+                        <span className="ml-1 inline-block h-3.5 w-1.5 animate-pulse rounded-xs bg-[#0AA58F]" />
+                      )}
+                    </p>
+
+                    {(m.suggestedSpecialties ?? []).length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {m.suggestedSpecialties!.map((s) => (
+                          <Badge key={s.specialty} tone={s.urgencyHint === 'EMERGENCY' ? 'danger' : 'teal'}>
+                            {s.specialty}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+
+                    {(m.hospitalResults ?? []).length > 0 && (
+                      <div className="mt-3 space-y-2">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#667780]">
+                          Hospital Options (MedOnly Records)
+                        </p>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {m.hospitalResults!.map((h) => (
+                            <div key={h.id} className="rounded-2xl border border-[#172B3A]/8 bg-[#F8FBFA] p-3 text-xs">
+                              <div className="flex items-start justify-between gap-2">
+                                <p className="font-bold text-[#172B3A]">{h.name}</p>
+                                {tierBadge(h.affordabilityTier)}
+                              </div>
+                              <p className="mt-0.5 text-[#667780]">
+                                {h.city}, {h.state} • {h.hospitalType.replace(/_/g, ' ')}
+                              </p>
+                              {h.estimatedMinCost != null && h.estimatedMaxCost != null && (
+                                <p className="mt-1.5 font-bold text-[#087B70] tabular-nums">
+                                  Est. {formatINR(h.estimatedMinCost)} – {formatINR(h.estimatedMaxCost)}
+                                </p>
+                              )}
+                              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                <Badge tone={h.verificationStatus === 'VERIFIED' ? 'success' : 'warning'}>
+                                  {h.verificationStatus.replace(/_/g, ' ')}
+                                </Badge>
+                                {h.directionsUrl && (
+                                  <a
+                                    href={h.directionsUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="font-semibold text-[#087B70] hover:underline"
+                                  >
+                                    Directions ↗
+                                  </a>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {(m.costResults ?? []).length > 0 && (
+                      <div className="mt-3 space-y-2">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#667780]">
+                          Estimated Costs (Not Guaranteed Final Bills)
+                        </p>
+                        {m.costResults!.map((c, idx) => (
+                          <div key={`${c.treatmentName}-${idx}`} className="rounded-2xl border border-[#172B3A]/8 bg-[#F1F7FF]/80 p-3 text-xs">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-bold text-[#172B3A]">
+                                {c.treatmentName} {c.hospitalName ? `• ${c.hospitalName}` : `• ${c.city}`}
+                              </span>
+                              {tierBadge(c.affordabilityTier)}
+                            </div>
+                            <p className="mt-1 text-sm font-bold text-[#087B70] tabular-nums">
+                              {c.minimumCost != null && c.maximumCost != null
+                                ? `${formatINR(c.minimumCost)} – ${formatINR(c.maximumCost)}`
+                                : 'Pricing unavailable'}
+                            </p>
+                            <p className="text-[11px] text-[#667780]">
+                              Room: {String(c.roomCategory).replace(/_/g, ' ')} • {c.scope.replace(/_/g, ' ')}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {(m.doctorResults ?? []).length > 0 && (
+                      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                        {m.doctorResults!.map((d) => (
+                          <div key={d.id} className="rounded-2xl border border-[#172B3A]/8 bg-[#F6F3FF]/80 p-3 text-xs">
+                            <p className="font-bold text-[#172B3A]">{d.fullName}</p>
+                            <p className="font-medium text-[#6448BA]">{d.specialty}</p>
+                            <p className="mt-0.5 text-[#667780]">
+                              {d.city} • Fee: {formatINR(d.consultationFee)}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {(m.medicineResults ?? []).length > 0 && (
+                      <div className="mt-3 space-y-1.5">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#667780]">
+                          Medicine Price Comparison
+                        </p>
+                        {m.medicineResults!.map((med, i) => (
+                          <div
+                            key={`${med.brandName}-${i}`}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#172B3A]/8 bg-[#FCECF3]/50 p-2.5 text-xs"
+                          >
+                            <div>
+                              <p className="font-bold text-[#172B3A]">{med.brandName}</p>
+                              <p className="text-[#667780]">
+                                {med.genericName} • {med.dosageForm} • {med.releaseType}
+                              </p>
+                            </div>
+                            <div className="text-right">
+                              <p className="font-bold text-[#087B70] tabular-nums">
+                                {formatINR(med.price)} ({med.packSize} {med.packUnit})
+                              </p>
+                              {med.isEquivalent === false && (
+                                <span className="text-[10px] font-semibold text-[#9A6012]">
+                                  Not strictly equivalent
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {m.guidance && (m.guidance.nextSteps.length > 0 || (m.limitations ?? []).length > 0) && (
+                      <div className="mt-3 rounded-2xl bg-[#EFFAF6] p-3 text-xs text-[#182B35]">
+                        {m.guidance.nextSteps.length > 0 && (
+                          <>
+                            <p className="font-bold text-[#087B70]">Practical Next Steps</p>
+                            <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                              {m.guidance.nextSteps.slice(0, 3).map((s) => (
+                                <li key={s}>{s}</li>
+                              ))}
+                            </ul>
+                          </>
+                        )}
+                        {(m.limitations ?? []).length > 0 && (
+                          <p className="mt-2 text-[11px] text-[#667780]">
+                            <strong>Limitations:</strong> {m.limitations!.join(' ')}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {m.role === 'assistant' && !m.streaming && (
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#172B3A]/8 pt-2 text-[11px] text-[#667780]">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {m.model && <span>Model: {m.model}</span>}
+                          {(m.sources ?? []).length > 0 && (
+                            <span>Sources: {m.sources!.map((s) => s.name).slice(0, 2).join(', ')}</span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => void handleCopy(m.id, m.content)}
+                            className="inline-flex items-center gap-1 rounded-full bg-[#F1F5F6] px-2.5 py-1 font-semibold hover:bg-[#DDF8EE] hover:text-[#087B70] cursor-pointer"
+                          >
+                            {copiedId === m.id ? (
+                              <>
+                                <Check className="h-3 w-3" /> Copied
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3" /> Copy
+                              </>
+                            )}
+                          </button>
+                          {lastUserPrompt && (
+                            <button
+                              type="button"
+                              onClick={() => void sendMessage(lastUserPrompt)}
+                              className="inline-flex items-center gap-1 rounded-full bg-[#F1F5F6] px-2.5 py-1 font-semibold hover:bg-[#DDF8EE] hover:text-[#087B70] cursor-pointer"
+                            >
+                              <RefreshCw className="h-3 w-3" /> Retry
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </GlassChatBubble>
+
+                  {m.role === 'assistant' && !m.streaming && (m.followUpQuestions ?? []).length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {m.followUpQuestions!.slice(0, 2).map((q) => (
+                        <button
+                          key={q}
+                          type="button"
+                          onClick={() => setInput(q)}
+                          className="rounded-full border border-[#0AA58F]/20 bg-white/80 px-3 py-1 text-[11px] font-medium text-[#087B70] hover:bg-[#DDF8EE] cursor-pointer"
+                        >
+                          {q}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+            {error && <ErrorState message={error} />}
+            <div ref={bottomRef} />
+          </div>
+
+          {/* Composer */}
+          <form
+            onSubmit={handleSubmit}
+            className="flex items-center gap-2 border-t border-[#172B3A]/6 bg-white/80 p-3 backdrop-blur-md"
+          >
+            <input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Ask in English, Hindi, or Hinglish..."
+              className="min-w-0 flex-1 rounded-full border border-[#172B3A]/10 bg-white px-4 py-2.5 text-sm text-[#182B35] placeholder:text-[#899AA3] focus:border-[#0AA58F] focus:outline-none focus:ring-2 focus:ring-[#0AA58F]/15"
+            />
+            {isStreaming ? (
+              <Button type="button" variant="danger" onClick={handleStop} aria-label="Stop generation">
+                <Square className="h-4 w-4 fill-white" /> Stop
+              </Button>
+            ) : (
+              <Button type="submit" disabled={!input.trim()}>
+                <Send className="h-4 w-4" /> Send
+              </Button>
+            )}
+          </form>
+        </section>
       </div>
     </PatientLayout>
   );

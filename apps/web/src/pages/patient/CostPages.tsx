@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+﻿import { useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Calculator, GitCompare, TestTubes } from 'lucide-react';
 import type {
@@ -79,11 +79,11 @@ export function CostEstimatorPage() {
           <form onSubmit={handleEstimate} className="space-y-4">
             {error && <ErrorState message={error} />}
             <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-[#141B16]">Treatment / Procedure</label>
+              <label className="block text-sm font-medium text-[#172B3A]">Treatment / Procedure</label>
               <select
                 value={treatmentId}
                 onChange={(e) => setTreatmentId(e.target.value)}
-                className="w-full rounded-2xl border border-[#DCE4DA] bg-white px-3 py-2.5 text-sm"
+                className="w-full rounded-2xl border border-[#172B3A]/10 bg-white px-3 py-2.5 text-sm"
                 required
               >
                 <option value="">Select a procedure...</option>
@@ -93,20 +93,20 @@ export function CostEstimatorPage() {
               </select>
             </div>
             <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-[#141B16]">City</label>
+              <label className="block text-sm font-medium text-[#172B3A]">City</label>
               <input
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="w-full rounded-2xl border border-[#DCE4DA] px-3 py-2.5 text-sm"
+                className="w-full rounded-2xl border border-[#172B3A]/10 px-3 py-2.5 text-sm"
                 required
               />
             </div>
             <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-[#141B16]">Room Category</label>
+              <label className="block text-sm font-medium text-[#172B3A]">Room Category</label>
               <select
                 value={roomCategory}
                 onChange={(e) => setRoomCategory(e.target.value as RoomCategory)}
-                className="w-full rounded-2xl border border-[#DCE4DA] bg-white px-3 py-2.5 text-sm"
+                className="w-full rounded-2xl border border-[#172B3A]/10 bg-white px-3 py-2.5 text-sm"
               >
                 {ROOM_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>{o.label}</option>
@@ -120,9 +120,9 @@ export function CostEstimatorPage() {
         </Card>
 
         <Card>
-          <h2 className="text-sm font-semibold text-[#141B16]">Estimated Range</h2>
+          <h2 className="text-sm font-semibold text-[#172B3A]">Estimated Range</h2>
           {!result ? (
-            <p className="mt-3 text-sm text-[#5F6B62]">Choose a treatment and room category to view available pricing ranges.</p>
+            <p className="mt-3 text-sm text-[#667780]">Choose a treatment and room category to view available pricing ranges.</p>
           ) : !result.available ? (
             <EmptyState
               icon={<Calculator className="h-5 w-5" />}
@@ -137,26 +137,26 @@ export function CostEstimatorPage() {
                   <Badge tone="teal">{result.scope.replace(/_/g, ' ')}</Badge>
                 </div>
                 <p className="mt-3 text-3xl font-extrabold tracking-tight text-[#172B35] tabular-nums">
-                  {formatINR(result.minimumCost)} – {formatINR(result.maximumCost)}
+                  {formatINR(result.minimumCost)} â€“ {formatINR(result.maximumCost)}
                 </p>
                 <p className="mt-1 text-xs text-[#4E5F69]">
-                  {result.treatmentName} • {result.city} • {result.roomCategory.replace(/_/g, ' ')}
+                  {result.treatmentName} â€¢ {result.city} â€¢ {result.roomCategory.replace(/_/g, ' ')}
                 </p>
               </div>
-              <p className="text-2xl font-bold text-[#141B16]">
-                {formatINR(result.minimumCost)} â€“ {formatINR(result.maximumCost)}
+              <p className="text-2xl font-bold text-[#172B3A]">
+                {formatINR(result.minimumCost)} Ã¢â‚¬â€œ {formatINR(result.maximumCost)}
               </p>
-              <div className="space-y-2 border-t border-[#DCE4DA] pt-3 text-xs">
+              <div className="space-y-2 border-t border-[#E4EBED] pt-3 text-xs">
                 {result.costComponents.map((c) => (
                   <div key={c.name} className="flex justify-between">
-                    <span className="text-[#5F6B62]">{c.label}</span>
-                    <span className="font-medium text-[#141B16]">
-                      {formatINR(c.minimumAmount)} â€“ {formatINR(c.maximumAmount)}
+                    <span className="text-[#667780]">{c.label}</span>
+                    <span className="font-medium text-[#172B3A]">
+                      {formatINR(c.minimumAmount)} Ã¢â‚¬â€œ {formatINR(c.maximumAmount)}
                     </span>
                   </div>
                 ))}
               </div>
-              <p className="text-xs text-[#5F6B62]">{result.disclaimer}</p>
+              <p className="text-xs text-[#667780]">{result.disclaimer}</p>
             </div>
           )}
         </Card>
@@ -226,7 +226,7 @@ export function CompareHospitalsPage() {
         <select
           value={treatmentId}
           onChange={(e) => setTreatmentId(e.target.value)}
-          className="w-full rounded-2xl border border-[#DCE4DA] bg-white px-3 py-2.5 text-sm sm:max-w-md"
+          className="w-full rounded-2xl border border-[#172B3A]/10 bg-white px-3 py-2.5 text-sm sm:max-w-md"
         >
           <option value="">Select treatment...</option>
           {(treatments.data?.items ?? []).map((t) => (
@@ -241,8 +241,8 @@ export function CompareHospitalsPage() {
               onClick={() => toggle(h.id)}
               className={`rounded-2xl border px-3 py-1.5 text-xs font-medium cursor-pointer ${
                 selectedIds.includes(h.id)
-                  ? 'border-[#6E8967] bg-[#DCE6D9] text-[#556E4F]'
-                  : 'border-[#DCE4DA] bg-white text-[#5F6B62]'
+                  ? 'border-[#0AA58F] bg-[#DDF8EE] text-[#087B70]'
+                  : 'border-[#E4EBED] bg-white text-[#667780]'
               }`}
             >
               {h.name}
@@ -250,7 +250,7 @@ export function CompareHospitalsPage() {
           ))}
         </div>
         <div>
-          <p className="mb-2 text-xs font-semibold text-[#61727C]">Select 2–4 Hospitals</p>
+          <p className="mb-2 text-xs font-semibold text-[#61727C]">Select 2â€“4 Hospitals</p>
           <div className="flex flex-wrap gap-2">
             {(hospitals.data?.items ?? []).map((h) => (
               <button
@@ -276,23 +276,23 @@ export function CompareHospitalsPage() {
       {data && (
         <div className="space-y-4">
           {data.potentialSavingsRange && (
-            <Card className="bg-[#DCE6D9]/60 text-sm">
-              <p className="font-semibold text-[#556E4F]">
-                Estimated difference: {formatINR(data.potentialSavingsRange.minDiff)} â€“ {formatINR(data.potentialSavingsRange.maxDiff)}
+            <Card className="bg-[#DDF8EE]/60 text-sm">
+              <p className="font-semibold text-[#087B70]">
+                Estimated difference: {formatINR(data.potentialSavingsRange.minDiff)} Ã¢â‚¬â€œ {formatINR(data.potentialSavingsRange.maxDiff)}
               </p>
-              <p className="mt-1 text-xs text-[#5F6B62]">{data.potentialSavingsRange.note}</p>
+              <p className="mt-1 text-xs text-[#667780]">{data.potentialSavingsRange.note}</p>
             </Card>
           )}
           <div className="grid gap-4 md:grid-cols-2">
             {data.comparisons.map((c) => (
               <Card key={c.hospitalId}>
-                <h3 className="font-semibold text-[#141B16]">{c.hospitalName}</h3>
-                <p className="mt-1 text-lg font-bold text-[#6E8967]">
-                  {c.available ? `${formatINR(c.minimumCost)} â€“ ${formatINR(c.maximumCost)}` : 'No pricing record'}
+                <h3 className="font-semibold text-[#172B3A]">{c.hospitalName}</h3>
+                <p className="mt-1 text-lg font-bold text-[#0AA58F]">
+                  {c.available ? `${formatINR(c.minimumCost)} Ã¢â‚¬â€œ ${formatINR(c.maximumCost)}` : 'No pricing record'}
                 </p>
-                <p className="text-xs text-[#61727C]">{c.city} • {c.roomCategory.replace(/_/g, ' ')}</p>
+                <p className="text-xs text-[#61727C]">{c.city} â€¢ {c.roomCategory.replace(/_/g, ' ')}</p>
                 {c.incompleteDataWarning && (
-                  <p className="mt-1 text-xs text-[#8F5B10]">{c.incompleteDataWarning}</p>
+                  <p className="mt-1 text-xs text-[#9A6012]">{c.incompleteDataWarning}</p>
                 )}
               </Card>
             ))}
@@ -336,13 +336,13 @@ export function DiagnosticsPage() {
           <Card key={r._id} hoverable>
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h3 className="font-semibold text-[#141B16]">{r.diagnosticTestId?.name || 'Diagnostic Test'}</h3>
-                <p className="text-xs text-[#5F6B62]">{r.providerName} â€¢ {r.city}</p>
+                <h3 className="font-semibold text-[#172B3A]">{r.diagnosticTestId?.name || 'Diagnostic Test'}</h3>
+                <p className="text-xs text-[#667780]">{r.providerName} Ã¢â‚¬Â¢ {r.city}</p>
               </div>
               <ProvenanceBadge status={r.pricingType} />
             </div>
-            <p className="mt-3 text-lg font-bold text-[#6E8967]">
-              {formatINR(r.minimumPrice)} â€“ {formatINR(r.maximumPrice)}
+            <p className="mt-3 text-lg font-bold text-[#0AA58F]">
+              {formatINR(r.minimumPrice)} Ã¢â‚¬â€œ {formatINR(r.maximumPrice)}
             </p>
           </Card>
         ))}

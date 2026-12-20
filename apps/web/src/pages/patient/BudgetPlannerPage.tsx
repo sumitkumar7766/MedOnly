@@ -102,28 +102,28 @@ export function BudgetPlannerPage() {
             <Card key={b.id} className="space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-base font-semibold text-[#141B16]">{b.budgetName}</h3>
-                  <p className="text-xs text-[#5F6B62]">
+                  <h3 className="text-base font-semibold text-[#172B3A]">{b.budgetName}</h3>
+                  <p className="text-xs text-[#667780]">
                     Spent {formatINR(b.totalActualExpenses)} of {formatINR(b.plannedAmount)} â€¢ Remaining {formatINR(b.remainingBudget)}
                   </p>
                 </div>
                 <button
                   onClick={() => deleteBudget.mutate(b.id)}
-                  className="text-[#8A958D] hover:text-[#C9444B] cursor-pointer"
+                  className="text-[#899AA3] hover:text-[#DC2626] cursor-pointer"
                   aria-label="Delete budget"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-[#E4ECE2]">
-                <div className="h-full bg-[#6E8967]" style={{ width: `${Math.min(b.utilizationPercent, 100)}%` }} />
+              <div className="h-2 overflow-hidden rounded-full bg-[#EFFAF6]">
+                <div className="h-full bg-[#0AA58F]" style={{ width: `${Math.min(b.utilizationPercent, 100)}%` }} />
               </div>
 
               {b.expenses.length > 0 && (
-                <ul className="divide-y divide-[#DCE4DA] text-sm">
+                <ul className="divide-y divide-[#E4EBED] text-sm">
                   {b.expenses.map((e) => (
                     <li key={e.id} className="flex justify-between py-2">
-                      <span>{e.title} <span className="text-xs text-[#5F6B62]">({e.category})</span></span>
+                      <span>{e.title} <span className="text-xs text-[#667780]">({e.category})</span></span>
                       <span className="font-medium">{formatINR(e.actualAmount)}</span>
                     </li>
                   ))}
@@ -131,9 +131,9 @@ export function BudgetPlannerPage() {
               )}
 
               {activeBudgetId === b.id ? (
-                <div className="grid gap-2 border-t border-[#DCE4DA] pt-3 sm:grid-cols-4">
-                  <input value={expTitle} onChange={(e) => setExpTitle(e.target.value)} placeholder="Expense title" className="rounded-2xl border border-[#DCE4DA] px-3 py-2 text-sm" />
-                  <select value={expCategory} onChange={(e) => setExpCategory(e.target.value as BudgetExpenseCategory)} className="rounded-2xl border border-[#DCE4DA] bg-white px-3 py-2 text-sm">
+                <div className="grid gap-2 border-t border-[#E4EBED] pt-3 sm:grid-cols-4">
+                  <input value={expTitle} onChange={(e) => setExpTitle(e.target.value)} placeholder="Expense title" className="rounded-2xl border border-[#172B3A]/10 px-3 py-2 text-sm" />
+                  <select value={expCategory} onChange={(e) => setExpCategory(e.target.value as BudgetExpenseCategory)} className="rounded-2xl border border-[#172B3A]/10 bg-white px-3 py-2 text-sm">
                     <option value="CONSULTATION">Consultation</option>
                     <option value="DIAGNOSTICS">Diagnostics</option>
                     <option value="TREATMENT">Treatment</option>
@@ -141,7 +141,7 @@ export function BudgetPlannerPage() {
                     <option value="MEDICINES">Medicines</option>
                     <option value="OTHER">Other</option>
                   </select>
-                  <input type="number" min="0" value={expAmount} onChange={(e) => setExpAmount(e.target.value)} placeholder="Amount (â‚¹)" className="rounded-2xl border border-[#DCE4DA] px-3 py-2 text-sm" />
+                  <input type="number" min="0" value={expAmount} onChange={(e) => setExpAmount(e.target.value)} placeholder="Amount (â‚¹)" className="rounded-2xl border border-[#172B3A]/10 px-3 py-2 text-sm" />
                   <Button size="sm" onClick={() => addExpense.mutate(b.id)} loading={addExpense.isPending}>Add Expense</Button>
                 </div>
               ) : (

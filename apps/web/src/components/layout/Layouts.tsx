@@ -6,14 +6,20 @@ import {
   Bot,
   Building2,
   Calculator,
+  Calendar,
   FileSearch,
   GitCompare,
   HeartPulse,
+  Home,
   LayoutDashboard,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Pill,
+  Search,
   ShieldCheck,
+  Sparkles,
   Stethoscope,
   TestTubes,
   User,
@@ -21,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { GlassDropdown } from '../ui';
 
 function initialsOf(name?: string) {
   if (!name) return 'MO';
@@ -60,11 +67,29 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 px-4 pt-3.5 sm:px-6 lg:px-8">
         <div className="glass-navbar mx-auto flex max-w-7xl items-center justify-between rounded-full px-4 py-2.5 sm:px-6">
           <MedOnlyLogo />
-          <nav className="hidden items-center gap-6 text-sm font-medium text-[#667780] md:flex" aria-label="Primary">
-            <a href="#features" className="transition-colors hover:text-[#0AA58F]">Features</a>
-            <a href="#how-it-works" className="transition-colors hover:text-[#0AA58F]">How It Works</a>
-            <a href="#cost-intelligence" className="transition-colors hover:text-[#0AA58F]">Cost Intelligence</a>
-            <a href="#about" className="transition-colors hover:text-[#0AA58F]">About</a>
+          <nav className="hidden items-center gap-1.5 text-sm font-medium text-[#667780] md:flex" aria-label="Primary">
+            <GlassDropdown
+              label="Features"
+              items={[
+                { label: 'AI Health Assistant', description: 'Guided navigation in EN, HI & Hinglish', to: '/patient/assistant' },
+                { label: 'Find Hospitals & Doctors', description: 'Source-verified directory search', to: '/patient/hospitals' },
+                { label: 'Cost Intelligence', description: 'Transparent room-matched ranges', to: '/patient/cost-estimator' },
+                { label: 'Medical Bill Analyzer', description: 'Deterministic checks & review flags', to: '/patient/bill-analyzer' },
+                { label: 'Medicine Optimizer', description: 'Strict equivalence price comparisons', to: '/patient/medicines' },
+                { label: 'Budget Planner', description: 'Planned vs actual expense tracking', to: '/patient/budget' },
+              ]}
+            />
+            <a href="#how-it-works" className="rounded-full px-3 py-1.5 transition-colors hover:bg-white/75 hover:text-[#0AA58F]">How It Works</a>
+            <a href="#cost-intelligence" className="rounded-full px-3 py-1.5 transition-colors hover:bg-white/75 hover:text-[#0AA58F]">Cost Intelligence</a>
+            <GlassDropdown
+              label="Resources"
+              items={[
+                { label: 'Symptom Guide', description: 'Explore potentially relevant specialties', to: '/patient/symptom-navigation' },
+                { label: 'Hospital Comparison', description: 'Compare matching treatment pricing', to: '/patient/compare' },
+                { label: 'Diagnostic Prices', description: 'Sourced lab & imaging ranges', to: '/patient/diagnostics' },
+              ]}
+            />
+            <a href="#about" className="rounded-full px-3 py-1.5 transition-colors hover:bg-white/75 hover:text-[#0AA58F]">About</a>
           </nav>
           <div className="hidden items-center gap-2 md:flex">
             <Link
@@ -185,6 +210,7 @@ export function PatientLayout({
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
 
   const handleLogout = async () => {
     await logout();
@@ -192,7 +218,14 @@ export function PatientLayout({
   };
 
   return (
-    <div className="flex min-h-screen">
+    <div className="relative flex min-h-screen">
+      {/* Ambient glassmorphic light orbs */}
+      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+        <div className="animate-glass-float absolute -left-24 top-10 h-72 w-72 rounded-full bg-[#DDF8EE]/65 blur-3xl" />
+        <div className="animate-glass-float-delayed absolute -right-24 top-28 h-80 w-80 rounded-full bg-[#DCEBFF]/65 blur-3xl" />
+        <div className="absolute bottom-10 left-1/3 h-72 w-72 rounded-full bg-[#F1EBFF]/60 blur-3xl" />
+      </div>
+
       {open && (
         <div
           className="fixed inset-0 z-30 bg-[#172B3A]/30 backdrop-blur-[2px] lg:hidden"
@@ -200,12 +233,22 @@ export function PatientLayout({
         />
       )}
       <aside
-        className={`glass-sidebar fixed inset-y-0 left-0 z-40 flex w-[264px] flex-col transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
-          open ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`glass-sidebar fixed inset-y-0 left-0 z-40 flex flex-col transition-all duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+          collapsed ? 'lg:w-[82px]' : 'w-[264px]'
+        } ${open ? 'translate-x-0 w-[264px]' : '-translate-x-full'}`}
       >
-        <div className="flex items-center justify-between border-b border-[#172B3A]/6 px-5 py-4">
-          <MedOnlyLogo to="/patient/dashboard" />
+        <div className="flex items-center justify-between border-b border-[#172B3A]/6 px-4 py-4">
+          {!collapsed ? (
+            <MedOnlyLogo to="/patient/dashboard" />
+          ) : (
+            <Link
+              to="/patient/dashboard"
+              aria-label="MedOnly Home"
+              className="bg-teal-gradient mx-auto flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-[0_8px_18px_-6px_rgba(10,165,143,0.55)]"
+            >
+              <HeartPulse className="h-5 w-5" />
+            </Link>
+          )}
           <button
             className="rounded-lg p-1.5 text-[#667780] hover:bg-white lg:hidden"
             onClick={() => setOpen(false)}
@@ -218,9 +261,11 @@ export function PatientLayout({
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Patient navigation">
           {NAV_GROUPS.map((group) => (
             <div key={group.label}>
-              <p className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-wider text-[#899AA3]">
-                {group.label}
-              </p>
+              {!collapsed && (
+                <p className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-wider text-[#899AA3]">
+                  {group.label}
+                </p>
+              )}
               <div className="space-y-0.5">
                 {group.items.map((item) => {
                   const Icon = item.icon;
@@ -228,9 +273,12 @@ export function PatientLayout({
                     <NavLink
                       key={item.to}
                       to={item.to}
+                      title={collapsed ? item.label : undefined}
                       onClick={() => setOpen(false)}
                       className={({ isActive }) =>
-                        `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all ${
+                        `flex items-center ${
+                          collapsed ? 'justify-center px-2' : 'gap-3 px-3'
+                        } rounded-xl py-2 text-sm font-medium transition-all ${
                           isActive
                             ? 'bg-gradient-to-r from-[#DDF8EE] to-[#EFFAF6] text-[#087B70] font-semibold shadow-xs'
                             : 'text-[#667780] hover:bg-white/75 hover:text-[#172B3A]'
@@ -238,7 +286,7 @@ export function PatientLayout({
                       }
                     >
                       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      {item.label}
+                      {!collapsed && item.label}
                     </NavLink>
                   );
                 })}
@@ -248,21 +296,24 @@ export function PatientLayout({
         </nav>
 
         <div className="border-t border-[#172B3A]/6 p-3">
-          <div className="mb-2 flex items-center gap-2.5 rounded-2xl bg-white/70 p-2.5 border border-white">
-            <div className="bg-teal-gradient flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white">
-              {initialsOf(user?.fullName)}
+          {!collapsed && (
+            <div className="mb-2 flex items-center gap-2.5 rounded-2xl border border-white bg-white/75 p-2.5">
+              <div className="bg-teal-gradient flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white">
+                {initialsOf(user?.fullName)}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-[#172B3A]">{user?.fullName}</p>
+                <p className="truncate text-xs text-[#667780]">{user?.email}</p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-[#172B3A]">{user?.fullName}</p>
-              <p className="truncate text-xs text-[#667780]">{user?.email}</p>
-            </div>
-          </div>
+          )}
           <button
             onClick={handleLogout}
+            title="Sign Out"
             className="flex w-full items-center justify-center gap-2 rounded-full px-3 py-2 text-xs font-semibold text-[#DC2626] transition-colors hover:bg-[#FEE2E2]/60 cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            Sign Out
+            {!collapsed && 'Sign Out'}
           </button>
         </div>
       </aside>
@@ -270,13 +321,20 @@ export function PatientLayout({
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 px-4 pt-3 sm:px-6 lg:px-8">
           <div className="glass-navbar flex items-center justify-between rounded-full px-4 py-2.5 sm:px-5">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5">
               <button
                 onClick={() => setOpen(true)}
                 className="rounded-full p-2 text-[#667780] hover:bg-white lg:hidden"
                 aria-label="Open navigation"
               >
                 <Menu className="h-5 w-5" />
+              </button>
+              <button
+                onClick={() => setCollapsed((v) => !v)}
+                className="hidden rounded-full p-2 text-[#667780] hover:bg-white hover:text-[#172B3A] lg:inline-flex cursor-pointer"
+                aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              >
+                {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
               </button>
               <span className="hidden text-xs font-medium text-[#667780] sm:inline">
                 Better Healthcare. Smarter Decisions. Lower Costs.
@@ -309,7 +367,43 @@ export function PatientLayout({
             </div>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-8">
+          {children}
+        </main>
+
+        {/* Mobile Floating Glass Bottom Navigation */}
+        <div className="pointer-events-none fixed inset-x-0 bottom-3.5 z-30 flex justify-center px-4 lg:hidden">
+          <nav
+            aria-label="Mobile quick navigation"
+            className="glass-navbar pointer-events-auto flex items-center gap-1.5 rounded-full p-1.5"
+          >
+            {[
+              { to: '/patient/dashboard', label: 'Overview', icon: Home },
+              { to: '/patient/hospitals', label: 'Search', icon: Search },
+              { to: '/patient/doctors', label: 'Doctors', icon: Calendar },
+              { to: '/patient/assistant', label: 'AI Guide', icon: Sparkles },
+              { to: '/patient/budget', label: 'Budget', icon: Wallet },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  aria-label={item.label}
+                  className={({ isActive }) =>
+                    `flex h-11 w-11 items-center justify-center rounded-full transition-all ${
+                      isActive
+                        ? 'bg-teal-gradient text-white shadow-[0_8px_18px_-6px_rgba(10,165,143,0.65)]'
+                        : 'text-[#667780] hover:bg-white hover:text-[#172B3A]'
+                    }`
+                  }
+                >
+                  <Icon className="h-[19px] w-[19px]" />
+                </NavLink>
+              );
+            })}
+          </nav>
+        </div>
       </div>
     </div>
   );
