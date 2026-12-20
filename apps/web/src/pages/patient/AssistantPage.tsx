@@ -43,11 +43,12 @@ const PROMPT_CARDS = [
 ];
 
 export function AssistantPage() {
+  const [params] = useSearchParams();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(params.get('q') || '');
   const [error, setError] = useState('');
   const [showHistory, setShowHistory] = useState(false);
 

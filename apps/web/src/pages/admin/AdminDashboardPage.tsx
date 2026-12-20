@@ -29,8 +29,9 @@ export function AdminDashboardPage() {
   return (
     <AdminLayout>
       <PageHeader
-        title="Admin Overview"
-        subtitle="Live database counts, provider integration health, and user directory."
+        eyebrow="Administration"
+        title="Platform Overview"
+        subtitle="Live database counts, provider integration health, and registered user directory."
       />
       {stats && (
         <>
@@ -48,10 +49,10 @@ export function AdminDashboardPage() {
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-[#DCE4DA] text-[#5F6B62]">
                   <tr>
-                    <th className="py-2">Service</th>
-                    <th className="py-2">Provider</th>
-                    <th className="py-2">Status</th>
-                    <th className="py-2">Details</th>
+                    <th className="py-2.5 font-semibold">Service</th>
+                    <th className="py-2.5 font-semibold">Provider</th>
+                    <th className="py-2.5 font-semibold">Status</th>
+                    <th className="py-2.5 font-semibold">Details</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#DCE4DA]">
@@ -80,10 +81,10 @@ export function AdminDashboardPage() {
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[#DCE4DA] text-[#5F6B62]">
               <tr>
-                <th className="py-2">Name</th>
-                <th className="py-2">Email</th>
-                <th className="py-2">Role</th>
-                <th className="py-2">Status</th>
+                <th className="py-2.5 font-semibold">Name</th>
+                <th className="py-2.5 font-semibold">Email</th>
+                <th className="py-2.5 font-semibold">Role</th>
+                <th className="py-2.5 font-semibold">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#DCE4DA]">

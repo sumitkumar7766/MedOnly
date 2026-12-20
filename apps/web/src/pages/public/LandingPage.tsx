@@ -28,33 +28,38 @@ import { Card, EcgSparkline } from '../../components/ui';
 const FEATURES = [
   {
     icon: Bot,
-    title: 'AI Healthcare Navigation',
-    desc: 'Understand symptoms in English or Hinglish and identify potentially relevant medical specialties with built-in emergency safety checks.',
+    title: 'AI Healthcare Assistant',
+    desc: 'Ask questions in English or Hinglish and get specialty guidance backed by deterministic emergency safety checks.',
   },
   {
     icon: Building2,
-    title: 'Hospital & Doctor Discovery',
-    desc: 'Search hospitals and doctors by city, PIN code, specialty, or location with clear source and verification labels.',
+    title: 'Find Hospitals & Doctors',
+    desc: 'Search by city, PIN code, specialty, or location with transparent source and verification status labels.',
   },
   {
     icon: Calculator,
-    title: 'Transparent Cost Estimation',
-    desc: 'Review itemized treatment and diagnostic cost ranges by room category without fabricated hospital quotes.',
+    title: 'Treatment Cost Estimation',
+    desc: 'Explore itemized treatment and diagnostic cost ranges by room category without fabricated quotes.',
+  },
+  {
+    icon: GitCompare,
+    title: 'Hospital Price Comparison',
+    desc: 'Compare hospitals side by side strictly on matching treatment, room type, and data coverage.',
   },
   {
     icon: FileSearch,
     title: 'Medical Bill Analyzer',
-    desc: 'Upload bills securely, validate arithmetic deterministically, review possible duplicate entries, and export a PDF report.',
+    desc: 'Upload bills privately, verify arithmetic totals deterministically, and flag potential duplicate entries.',
   },
   {
     icon: Pill,
-    title: 'Medicine Cost Comparison',
-    desc: 'Compare products strictly matching active ingredients, strength, dosage form, route, and release mechanism.',
+    title: 'Medicine Price Optimization',
+    desc: 'Compare products matching active ingredients, strength, dosage form, route, and release mechanism.',
   },
   {
     icon: Wallet,
     title: 'Healthcare Budget Planner',
-    desc: 'Organize planned vs actual medical expenses across consultations, diagnostics, hospitalization, and medicines.',
+    desc: 'Track planned versus actual consultations, tests, treatments, and medicines privately in one place.',
   },
 ];
 
@@ -306,7 +311,8 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section id="features" className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
+      {/* Feature Overview */}
+      <section id="features" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
           <h2 className="text-2xl font-bold tracking-tight text-[#141B16] sm:text-3xl">
             Everything you need to navigate care and costs
@@ -316,7 +322,7 @@ export function LandingPage() {
             data provenance.
           </p>
         </div>
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((f) => {
             const Icon = f.icon;
             return (

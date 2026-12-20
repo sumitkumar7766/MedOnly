@@ -1,10 +1,20 @@
 ﻿import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, Wallet } from 'lucide-react';
 import type { BudgetExpenseCategory, BudgetSummary } from '@medonly/shared-types';
 import { apiRequest } from '../../services/api';
 import { PatientLayout } from '../../components/layout/Layouts';
-import { Button, Card, EmptyState, Input, PageHeader, formatINR } from '../../components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  PageHeader,
+  ProgressBar,
+  Select,
+  formatINR,
+} from '../../components/ui';
 
 export function BudgetPlannerPage() {
   const qc = useQueryClient();
@@ -67,8 +77,12 @@ export function BudgetPlannerPage() {
 
   return (
     <PatientLayout>
-      <PageHeader title="Healthcare Budget Planner" subtitle="Organize planned vs actual medical expenses privately." />
-      <Card className="mb-5">
+      <PageHeader
+        eyebrow="Financial Planning"
+        title="Healthcare Budget Planner"
+        subtitle="Track planned versus actual consultations, diagnostics, and treatment costs privately."
+      />
+      <Card className="mb-6">
         <form onSubmit={handleCreate} className="grid gap-3 sm:grid-cols-[1fr_200px_auto] sm:items-end">
           <Input label="Budget Name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g., Family Annual Checkups" required />
           <Input label="Planned Amount (â‚¹)" type="number" min="0" value={plannedAmount} onChange={(e) => setPlannedAmount(e.target.value)} required />
@@ -77,12 +91,16 @@ export function BudgetPlannerPage() {
       </Card>
 
       {budgets.length === 0 ? (
-        <EmptyState title="No healthcare budgets yet" description="Create a budget above to track consultations, tests, and treatments." />
+        <EmptyState
+          icon={<Wallet className="h-5 w-5" />}
+          title="No healthcare budgets yet"
+          description="Create your first budget above to keep track of medical expenses."
+        />
       ) : (
         <div className="space-y-4">
           {budgets.map((b) => (
             <Card key={b.id} className="space-y-4">
-              <div className="flex items-start justify-between">
+              <div className="flex items-start justify-between gap-3">
                 <div>
                   <h3 className="text-base font-semibold text-[#141B16]">{b.budgetName}</h3>
                   <p className="text-xs text-[#5F6B62]">

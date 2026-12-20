@@ -1,10 +1,12 @@
 ﻿import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, Search } from 'lucide-react';
+import { Pill, Search } from 'lucide-react';
 import type { MedicineComparisonResult, MedicineProductSummary } from '@medonly/shared-types';
 import { apiRequest } from '../../services/api';
 import { PatientLayout } from '../../components/layout/Layouts';
 import {
+  Alert,
+  Badge,
   Button,
   Card,
   EmptyState,
@@ -36,10 +38,11 @@ export function MedicinesPage() {
   return (
     <PatientLayout>
       <PageHeader
-        title="Medicine Cost Optimizer"
-        subtitle="Strict active-ingredient, strength, form, route, and release-type matching. Confirm switches with your doctor or pharmacist."
+        eyebrow="Medicine Cost Optimization"
+        title="Compare Equivalent Medicines"
+        subtitle="Strict matching on active ingredients, strength, dosage form, route, and release mechanism."
       />
-      <Card className="mb-5">
+      <Card className="mb-5 p-4">
         <div className="relative">
           <Search className="absolute left-3 top-3 h-4 w-4 text-[#8A958D]" />
           <input
@@ -63,7 +66,7 @@ export function MedicinesPage() {
           {comparison.alternatives.length === 0 ? (
             <p className="text-xs text-[#5F6B62]">No strictly matching equivalent products found.</p>
           ) : (
-            <ul className="space-y-2 text-sm">
+            <div className="space-y-2.5">
               {comparison.alternatives.map((a) => (
                 <li key={a.product.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#DCE4DA] bg-white p-3">
                   <div>
@@ -75,22 +78,26 @@ export function MedicinesPage() {
                     {a.potentialSavingsPercent !== null && a.potentialSavingsPercent > 0 && (
                       <p className="text-xs font-medium text-[#4B7A47]">
                         ~{a.potentialSavingsPercent}% lower per unit
-                      </p>
+                      </Badge>
                     )}
                   </div>
-                </li>
+                </div>
               ))}
-            </ul>
+            </div>
           )}
         </Card>
       )}
 
       {(query.data?.items ?? []).length === 0 ? (
-        <EmptyState title="No medicine records found" description="Add medicines in Admin or seed demo catalog records." />
+        <EmptyState
+          icon={<Pill className="h-5 w-5" />}
+          title="No medicine records found"
+          description="Add medicines via Admin or seed demo catalog records."
+        />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {(query.data?.items ?? []).map((m) => (
-            <Card key={m.id} className="flex flex-col justify-between gap-3">
+            <Card key={m.id} hoverable className="flex flex-col justify-between gap-4">
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="font-semibold text-[#141B16]">{m.brandName}</h3>

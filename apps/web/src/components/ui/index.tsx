@@ -1,5 +1,15 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
-import { Loader2, AlertCircle } from 'lucide-react';
+import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  Copy,
+  Info,
+  Loader2,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
 import type { VerificationStatus } from '@medonly/shared-types';
 
 export function Button({
@@ -36,7 +46,7 @@ export function Button({
       disabled={disabled || loading}
       {...props}
     >
-      {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+      {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
       {children}
     </button>
   );
@@ -44,12 +54,13 @@ export function Button({
 
 export function Input({
   label,
+  hint,
   error,
   className = '',
   id,
   ...props
-}: InputHTMLAttributes<HTMLInputElement> & { label?: string; error?: string }) {
-  const inputId = id || props.name;
+}: InputHTMLAttributes<HTMLInputElement> & { label?: string; hint?: string; error?: string }) {
+  const inputId = id || props.name || label?.toLowerCase().replace(/\s+/g, '-');
   return (
     <div className="space-y-1.5">
       {label && (
@@ -72,9 +83,11 @@ export function Input({
 export function Card({
   children,
   className = '',
+  hoverable = false,
 }: {
   children: ReactNode;
   className?: string;
+  hoverable?: boolean;
 }) {
   return (
     <div
@@ -89,10 +102,12 @@ export function Badge({
   children,
   tone = 'neutral',
   className = '',
+  dot = false,
 }: {
   children: ReactNode;
   tone?: 'teal' | 'sage' | 'success' | 'warning' | 'danger' | 'neutral';
   className?: string;
+  dot?: boolean;
 }) {
   const tones = {
     teal: 'bg-[#DCE6D9] text-[#3F553B]',
@@ -106,6 +121,7 @@ export function Badge({
     <span
       className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-tight ${tones[tone]} ${className}`}
     >
+      {dot && <span className={`h-1.5 w-1.5 rounded-full ${dots[tone]}`} aria-hidden="true" />}
       {children}
     </span>
   );
@@ -113,30 +129,101 @@ export function Badge({
 
 export function ProvenanceBadge({ status }: { status?: VerificationStatus | string }) {
   if (status === 'VERIFIED' || status === 'HOSPITAL_PUBLISHED') {
-    return <Badge tone="success">{status.replace(/_/g, ' ')}</Badge>;
+    return (
+      <Badge tone="success">
+        <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+        {status.replace(/_/g, ' ')}
+      </Badge>
+    );
   }
   if (status === 'DEMO_ILLUSTRATIVE') {
-    return <Badge tone="warning">DEMO DATA — ILLUSTRATIVE</Badge>;
+    return <Badge tone="warning" dot>Illustrative Demo</Badge>;
   }
   return <Badge tone="neutral">{(status || 'UNVERIFIED').replace(/_/g, ' ')}</Badge>;
 }
 
+export function Alert({
+  tone = 'info',
+  title,
+  children,
+  className = '',
+}: {
+  tone?: 'info' | 'success' | 'warning' | 'danger';
+  title?: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  const styles = {
+    info: 'border-[#C8DDF2] bg-[#F4F8FD] text-[#234C78]',
+    success: 'border-[#C5E4D4] bg-[#EFF8F3] text-[#185D3F]',
+    warning: 'border-[#F2DCAB] bg-[#FFFAF0] text-[#7D5110]',
+    danger: 'border-[#F2C7C7] bg-[#FEF4F4] text-[#8E2B2B]',
+  };
+  const icons = {
+    info: Info,
+    success: CheckCircle2,
+    warning: AlertTriangle,
+    danger: AlertCircle,
+  };
+  const Icon = icons[tone];
+  return (
+    <div role={tone === 'danger' ? 'alert' : 'status'} className={`flex items-start gap-3 rounded-xl border p-3.5 text-sm ${styles[tone]} ${className}`}>
+      <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+      <div className="min-w-0 space-y-0.5">
+        {title && <p className="font-semibold">{title}</p>}
+        <div className="text-xs leading-relaxed opacity-95">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+export function ProgressBar({
+  value,
+  tone = 'teal',
+  className = '',
+}: {
+  value: number;
+  tone?: 'teal' | 'warning' | 'danger';
+  className?: string;
+}) {
+  const clamped = Math.min(Math.max(value, 0), 100);
+  const colors = {
+    teal: 'bg-[#087F8C]',
+    warning: 'bg-[#B7791F]',
+    danger: 'bg-[#C74646]',
+  };
+  return (
+    <div className={`h-2 w-full overflow-hidden rounded-full bg-[#E4EBED] ${className}`}>
+      <div
+        className={`h-full rounded-full transition-all duration-300 ${colors[tone]}`}
+        style={{ width: `${clamped}%` }}
+      />
+    </div>
+  );
+}
+
+export function Skeleton({ className = 'h-4 w-full' }: { className?: string }) {
+  return <div className={`animate-pulse rounded-lg bg-[#E4EBED]/80 ${className}`} aria-hidden="true" />;
+}
+
 export function PageHeader({
+  eyebrow,
   title,
   subtitle,
   action,
 }: {
+  eyebrow?: string;
   title: string;
   subtitle?: string;
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-[#141B16]">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-[#5F6B62]">{subtitle}</p>}
       </div>
-      {action && <div>{action}</div>}
+      {action && <div className="shrink-0">{action}</div>}
     </div>
   );
 }
@@ -168,6 +255,59 @@ export function StatCard({
   );
 }
 
+export function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  const handleCopy = async () => {
+    await navigator.clipboard?.writeText(text).catch(() => undefined);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  return (
+    <button
+      type="button"
+      onClick={() => void handleCopy()}
+      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-[#61727C] hover:bg-[#E4EBED]/60 hover:text-[#172B35] cursor-pointer"
+      aria-label="Copy message"
+    >
+      {copied ? <Check className="h-3 w-3 text-[#21865B]" /> : <Copy className="h-3 w-3" />}
+      {copied ? 'Copied' : 'Copy'}
+    </button>
+  );
+}
+
+export function Modal({
+  open,
+  onClose,
+  title,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+}) {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="fixed inset-0 bg-[#172B35]/35 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-lg rounded-2xl border border-[#E4EBED] bg-white p-6 shadow-[0_16px_40px_-12px_rgba(23,43,53,0.18)]">
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <h2 className="text-lg font-bold text-[#172B35]">{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-[#61727C] hover:bg-[#F1F6F6] cursor-pointer"
+            aria-label="Close modal"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export function LoadingState({ label = 'Loading...' }: { label?: string }) {
   return (
     <div className="flex items-center justify-center gap-2 py-12 text-sm text-[#5F6B62]">
@@ -187,10 +327,12 @@ export function ErrorState({ message }: { message: string }) {
 }
 
 export function EmptyState({
+  icon,
   title,
   description,
   action,
 }: {
+  icon?: ReactNode;
   title: string;
   description: string;
   action?: ReactNode;

@@ -1,5 +1,6 @@
 ﻿import { useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Calculator, GitCompare, TestTubes } from 'lucide-react';
 import type {
   CostEstimateResult,
   DiagnosticTestSummary,
@@ -11,13 +12,17 @@ import type {
 import { apiRequest } from '../../services/api';
 import { PatientLayout } from '../../components/layout/Layouts';
 import {
+  Alert,
   Badge,
   Button,
   Card,
   EmptyState,
   ErrorState,
+  Input,
   PageHeader,
+  ProgressBar,
   ProvenanceBadge,
+  Select,
   formatINR,
 } from '../../components/ui';
 
@@ -44,7 +49,7 @@ export function CostEstimatorPage() {
   const handleEstimate = async (e: FormEvent) => {
     e.preventDefault();
     if (!treatmentId) {
-      setError('Select a treatment.');
+      setError('Select a treatment or procedure first.');
       return;
     }
     setError('');
@@ -65,11 +70,12 @@ export function CostEstimatorPage() {
   return (
     <PatientLayout>
       <PageHeader
+        eyebrow="Cost Intelligence"
         title="Treatment Cost Estimator"
-        subtitle="Rule-based cost estimates derived solely from active database records."
+        subtitle="Step-by-step rule-based estimation grounded solely in active pricing records."
       />
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card>
+      <div className="grid gap-6 lg:grid-cols-12">
+        <Card className="lg:col-span-5">
           <form onSubmit={handleEstimate} className="space-y-4">
             {error && <ErrorState message={error} />}
             <div className="space-y-1.5">
@@ -84,7 +90,7 @@ export function CostEstimatorPage() {
                 {(treatments.data?.items ?? []).map((t) => (
                   <option key={t.id} value={t.id}>{t.name} ({t.category})</option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div className="space-y-1.5">
               <label className="block text-sm font-medium text-[#141B16]">City</label>
@@ -105,9 +111,11 @@ export function CostEstimatorPage() {
                 {ROOM_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>{o.label}</option>
                 ))}
-              </select>
+              </Select>
             </div>
-            <Button type="submit" loading={loading}>Calculate Estimate</Button>
+            <Button type="submit" size="lg" className="w-full" loading={loading}>
+              Calculate Estimate
+            </Button>
           </form>
         </Card>
 
@@ -116,12 +124,24 @@ export function CostEstimatorPage() {
           {!result ? (
             <p className="mt-3 text-sm text-[#5F6B62]">Choose a treatment and room category to view available pricing ranges.</p>
           ) : !result.available ? (
-            <EmptyState title="Estimate unavailable" description={result.reason || 'No records found.'} />
+            <EmptyState
+              icon={<Calculator className="h-5 w-5" />}
+              title="Estimate unavailable"
+              description={result.reason || 'No active records exist for these parameters.'}
+            />
           ) : (
-            <div className="mt-3 space-y-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <ProvenanceBadge status={result.sourceInformation[0]?.verificationStatus} />
-                <Badge tone="teal">{result.scope.replace(/_/g, ' ')}</Badge>
+            <div className="space-y-5">
+              <div className="rounded-2xl border border-[#C8E7E5] bg-[#EFF8F3] p-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <ProvenanceBadge status={result.sourceInformation[0]?.verificationStatus} />
+                  <Badge tone="teal">{result.scope.replace(/_/g, ' ')}</Badge>
+                </div>
+                <p className="mt-3 text-3xl font-extrabold tracking-tight text-[#172B35] tabular-nums">
+                  {formatINR(result.minimumCost)} – {formatINR(result.maximumCost)}
+                </p>
+                <p className="mt-1 text-xs text-[#4E5F69]">
+                  {result.treatmentName} • {result.city} • {result.roomCategory.replace(/_/g, ' ')}
+                </p>
               </div>
               <p className="text-2xl font-bold text-[#141B16]">
                 {formatINR(result.minimumCost)} â€“ {formatINR(result.maximumCost)}
@@ -171,7 +191,7 @@ export function CompareHospitalsPage() {
   const compare = async () => {
     setError('');
     if (!treatmentId || selectedIds.length < 2) {
-      setError('Select a treatment and at least 2 hospitals.');
+      setError('Select a treatment and at least 2 hospitals to compare.');
       return;
     }
     try {
@@ -197,10 +217,11 @@ export function CompareHospitalsPage() {
   return (
     <PatientLayout>
       <PageHeader
-        title="Hospital Cost Comparison"
-        subtitle="Compare hospitals strictly on matching treatment and room category."
+        eyebrow="Cost Intelligence"
+        title="Compare Hospitals"
+        subtitle="Side-by-side comparison strictly matching procedure and room category."
       />
-      <Card className="mb-5 space-y-4">
+      <Card className="mb-6 space-y-4">
         {error && <ErrorState message={error} />}
         <select
           value={treatmentId}
@@ -228,7 +249,28 @@ export function CompareHospitalsPage() {
             </button>
           ))}
         </div>
-        <Button onClick={compare}>Compare Selected Hospitals</Button>
+        <div>
+          <p className="mb-2 text-xs font-semibold text-[#61727C]">Select 2–4 Hospitals</p>
+          <div className="flex flex-wrap gap-2">
+            {(hospitals.data?.items ?? []).map((h) => (
+              <button
+                key={h.id}
+                type="button"
+                onClick={() => toggle(h.id)}
+                className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                  selectedIds.includes(h.id)
+                    ? 'border-[#087F8C] bg-[#E7F5F4] text-[#075E66]'
+                    : 'border-[#E4EBED] bg-white text-[#61727C] hover:bg-[#F1F6F6]'
+                }`}
+              >
+                {h.name}
+              </button>
+            ))}
+          </div>
+        </div>
+        <Button onClick={compare}>
+          <GitCompare className="h-4 w-4" /> Compare Selected
+        </Button>
       </Card>
 
       {data && (
@@ -248,6 +290,7 @@ export function CompareHospitalsPage() {
                 <p className="mt-1 text-lg font-bold text-[#6E8967]">
                   {c.available ? `${formatINR(c.minimumCost)} â€“ ${formatINR(c.maximumCost)}` : 'No pricing record'}
                 </p>
+                <p className="text-xs text-[#61727C]">{c.city} • {c.roomCategory.replace(/_/g, ' ')}</p>
                 {c.incompleteDataWarning && (
                   <p className="mt-1 text-xs text-[#8F5B10]">{c.incompleteDataWarning}</p>
                 )}
@@ -283,10 +326,14 @@ export function DiagnosticsPage() {
 
   return (
     <PatientLayout>
-      <PageHeader title="Diagnostic Cost Explorer" subtitle="Search diagnostic tests and sourced price ranges." />
+      <PageHeader
+        eyebrow="Cost Intelligence"
+        title="Diagnostic Cost Explorer"
+        subtitle="Compare diagnostic test ranges with transparent source status."
+      />
       <div className="grid gap-4 md:grid-cols-2">
         {(costsQuery.data?.items ?? []).map((r) => (
-          <Card key={r._id}>
+          <Card key={r._id} hoverable>
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h3 className="font-semibold text-[#141B16]">{r.diagnosticTestId?.name || 'Diagnostic Test'}</h3>
@@ -301,7 +348,11 @@ export function DiagnosticsPage() {
         ))}
       </div>
       {(testsQuery.data?.items ?? []).length === 0 && (
-        <EmptyState title="No diagnostic catalog records" description="Add records via Admin or run seed:catalog for demo entries." />
+        <EmptyState
+          icon={<TestTubes className="h-5 w-5" />}
+          title="No diagnostic catalog records"
+          description="Add records in Admin or run seed:catalog to populate illustrative demo entries."
+        />
       )}
     </PatientLayout>
   );

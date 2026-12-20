@@ -20,9 +20,9 @@ import {
   Card,
   EmptyState,
   ErrorState,
-  LoadingState,
   PageHeader,
   ProvenanceBadge,
+  Skeleton,
   formatINR,
 } from '../../components/ui';
 
@@ -61,13 +61,23 @@ export function HospitalsPage() {
     (savedQuery.data?.items ?? []).filter((s) => s.itemType === 'HOSPITAL').map((s) => s.itemId),
   );
 
+  const hasFilters = Boolean(q || city || specialty);
+
   return (
     <PatientLayout>
       <PageHeader
-        title="Hospital Discovery"
-        subtitle="Browse hospitals with explicit source and verification status."
+        eyebrow="Healthcare Discovery"
+        title="Find Hospitals"
+        subtitle="Browse hospitals by city, specialty, or name with transparent source and verification labels."
+        action={
+          hasFilters ? (
+            <Button variant="ghost" size="sm" onClick={() => { setQ(''); setCity(''); setSpecialty(''); }}>
+              Clear filters
+            </Button>
+          ) : undefined
+        }
       />
-      <Card className="mb-5 grid gap-3 sm:grid-cols-3">
+      <Card className="mb-6 grid gap-3 p-4 sm:grid-cols-3">
         <div className="relative">
           <Search className="absolute left-3.5 top-3 h-4 w-4 text-[#8A958D]" />
           <input
@@ -91,17 +101,23 @@ export function HospitalsPage() {
         />
       </Card>
 
-      {query.isLoading && <LoadingState label="Loading hospitals..." />}
+      {query.isLoading && (
+        <div className="grid gap-4 md:grid-cols-2">
+          <Skeleton className="h-44 rounded-2xl" />
+          <Skeleton className="h-44 rounded-2xl" />
+        </div>
+      )}
       {query.isError && <ErrorState message="Unable to load hospitals." />}
       {!query.isLoading && !query.isError && (query.data?.items ?? []).length === 0 && (
         <EmptyState
+          icon={<Building2 className="h-5 w-5" />}
           title="No matching hospitals found"
-          description="No records match your filters. MedOnly never fabricates live hospital listings when directory records are absent."
+          description="MedOnly never fabricates live listings when directory records are absent. Try clearing your filters."
         />
       )}
       <div className="grid gap-4 md:grid-cols-2">
         {(query.data?.items ?? []).map((h) => (
-          <Card key={h.id} className="flex flex-col justify-between gap-3">
+          <Card key={h.id} hoverable className="flex flex-col justify-between gap-4">
             <div>
               <div className="flex items-start justify-between gap-2">
                 <h3 className="text-base font-bold text-[#141B16]">{h.name}</h3>

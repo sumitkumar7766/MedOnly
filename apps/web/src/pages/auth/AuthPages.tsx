@@ -1,12 +1,12 @@
 ﻿import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { apiRequest } from '../../services/api';
 import { MedOnlyLogo } from '../../components/layout/Layouts';
-import { Button, Card, ErrorState, Input } from '../../components/ui';
+import { Alert, Button, Card, ErrorState, Input } from '../../components/ui';
 
-function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
+function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-[#EFF3EE] px-4 py-10">
       <div className="mb-6">
@@ -49,7 +49,7 @@ export function LoginPage() {
   };
 
   return (
-    <AuthShell title="Sign in to MedOnly" subtitle="Access your healthcare dashboard, saved items, and budgets.">
+    <AuthShell title="Welcome back" subtitle="Sign in to access your saved providers, budgets, and bills.">
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && <ErrorState message={error} />}
         <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required />
@@ -122,13 +122,13 @@ export function RegisterPage() {
   };
 
   return (
-    <AuthShell title="Create patient account" subtitle="Join MedOnly for transparent healthcare navigation.">
+    <AuthShell title="Create patient account" subtitle="Start navigating healthcare costs with confidence.">
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && <ErrorState message={error} />}
-        <Input label="Full Name" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
-        <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <Input label="Full Name" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Aarav Sharma" required />
+        <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required />
         <Input label="Phone (optional)" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="9876543210" />
-        <Input label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        <Input label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} hint="At least 8 characters with uppercase, lowercase, and a number." required />
         <Input label="Confirm Password" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
         <Button type="submit" className="w-full" loading={loading}>Create Account</Button>
         <p className="text-center text-xs text-[#5F6B62]">
@@ -174,7 +174,7 @@ export function AdminLoginPage() {
         {error && <ErrorState message={error} />}
         <Input label="Admin Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <Input label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        <Button type="submit" className="w-full" loading={loading}>Sign In as Admin</Button>
+        <Button type="submit" size="lg" className="w-full" loading={loading}>Sign In as Admin</Button>
       </form>
     </AuthShell>
   );
@@ -209,7 +209,7 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <AuthShell title="Reset your password" subtitle="Enter your email address to request a reset link.">
+    <AuthShell title="Reset your password" subtitle="Enter your account email to request a reset link.">
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && <ErrorState message={error} />}
         {message && (
@@ -255,7 +255,7 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <AuthShell title="Set a new password" subtitle="Choose a strong password for your account.">
+    <AuthShell title="Set a new password" subtitle="Choose a strong password for your MedOnly account.">
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && <ErrorState message={error} />}
         {done && (
@@ -265,7 +265,7 @@ export function ResetPasswordPage() {
         )}
         <Input label="Reset Token" value={token} onChange={(e) => setToken(e.target.value)} required />
         <Input label="New Password" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
-        <Button type="submit" className="w-full" loading={loading}>Update Password</Button>
+        <Button type="submit" size="lg" className="w-full" loading={loading}>Update Password</Button>
       </form>
     </AuthShell>
   );

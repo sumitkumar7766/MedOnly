@@ -40,6 +40,8 @@ export function MedOnlyLogo({ to = '/' }: { to?: string }) {
 }
 
 export function PublicLayout({ children }: { children: ReactNode }) {
+  const [mobileMenu, setMobileMenu] = useState(false);
+
   return (
     <div className="sage-shell-bg flex min-h-screen flex-col">
       <header className="sticky top-0 z-30 border-b border-white/60 bg-white/65 backdrop-blur-xl">
@@ -65,6 +67,14 @@ export function PublicLayout({ children }: { children: ReactNode }) {
               Get Started
             </Link>
           </div>
+          <button
+            type="button"
+            onClick={() => setMobileMenu((s) => !s)}
+            className="rounded-xl p-2 text-[#61727C] hover:bg-[#F1F6F6] md:hidden"
+            aria-label="Toggle menu"
+          >
+            {mobileMenu ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
       </header>
       <main className="flex-1">{children}</main>
@@ -218,7 +228,7 @@ export function PatientLayout({
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#DCE6D9] px-3 py-1.5 text-xs font-semibold text-[#3F553B] hover:bg-[#CEDCCE]"
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
-                Admin
+                Admin Console
               </Link>
             )}
             <Link
@@ -227,6 +237,13 @@ export function PatientLayout({
               aria-label="Notifications"
             >
               <Bell className="h-[18px] w-[18px]" />
+            </Link>
+            <Link
+              to="/patient/profile"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E7F5F4] text-xs font-bold text-[#075E66] hover:bg-[#DDF4EC]"
+              aria-label="Profile"
+            >
+              {initialsOf(user?.fullName)}
             </Link>
           </div>
         </header>
@@ -303,9 +320,17 @@ export function AdminLayout({ children }: { children: ReactNode }) {
               }`
             }
           >
-            <ShieldCheck className="h-4 w-4" />
-            Overview & Management
+            <LayoutDashboard className="h-4 w-4" />
+            Overview & Health
           </NavLink>
+          <a href="#integrations" className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[#61727C] hover:bg-[#F1F6F6]">
+            <Activity className="h-4 w-4" />
+            Data Providers
+          </a>
+          <a href="#users" className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[#61727C] hover:bg-[#F1F6F6]">
+            <User className="h-4 w-4" />
+            Users Directory
+          </a>
         </nav>
         <div className="border-t border-[#DCE4DA]/70 p-3.5">
           <p className="truncate px-2 text-xs font-semibold text-[#141B16]">{user?.email}</p>
@@ -325,7 +350,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
             View Patient Portal
           </Link>
         </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 p-6">{children}</main>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
       </div>
     </div>
   );

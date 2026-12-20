@@ -340,8 +340,10 @@ export function PatientDashboardPage() {
           </div>
           {bills.length === 0 ? (
             <EmptyState
+              icon={<FileSearch className="h-5 w-5" />}
               title="No bills uploaded yet"
-              description="Upload a hospital bill to verify totals and flag potential discrepancies."
+              description="Upload a hospital bill to verify totals and review potential discrepancies."
+              action={<Link to="/patient/bill-analyzer"><Button size="sm" variant="secondary">Upload Bill</Button></Link>}
             />
           ) : (
             <ul className="divide-y divide-[#DCE4DA] text-sm">
@@ -367,8 +369,10 @@ export function PatientDashboardPage() {
           </div>
           {budgets.length === 0 ? (
             <EmptyState
+              icon={<Wallet className="h-5 w-5" />}
               title="No budgets created yet"
-              description="Plan treatment, diagnostic, and medicine expenses privately."
+              description="Organize planned consultations, diagnostics, and treatment costs privately."
+              action={<Link to="/patient/budget"><Button size="sm" variant="secondary">Create Budget</Button></Link>}
             />
           ) : (
             <ul className="space-y-3 text-sm">
