@@ -1,17 +1,20 @@
 @import "tailwindcss";
 
 @theme {
-  --color-emerald-brand: #2EB872;
-  --color-emerald-dark: #1F9359;
-  --color-forest-deep: #0C3D35;
-  --color-forest-mid: #16654C;
-  --color-mint-soft: #EAF8F0;
-  --color-canvas: #F4FAF7;
-  --color-surface: #FFFFFF;
-  --color-ink: #10231C;
-  --color-ink-secondary: #5A6B63;
-  --color-ink-muted: #82948B;
-  --color-line: #E2ECE6;
+  --color-teal-primary: #0AA58F;
+  --color-teal-deep: #087B70;
+  --color-mint: #DDF8EE;
+  --color-mint-bg: #EFFAF6;
+  --color-blue-bg: #F1F7FF;
+  --color-lavender-bg: #F6F3FF;
+  --color-navy: #172B3A;
+  --color-ink: #182B35;
+  --color-ink-secondary: #667780;
+  --color-accent-blue: #4D91F7;
+  --color-accent-purple: #9277E8;
+  --color-accent-green: #39B980;
+  --color-accent-orange: #F2A34A;
+  --color-accent-pink: #E985AF;
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-display: "Manrope", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
 }
@@ -26,9 +29,15 @@ html {
 
 body {
   font-family: var(--font-sans);
-  background-color: #F4FAF7;
-  color: #10231C;
+  color: #182B35;
+  background:
+    radial-gradient(circle at 8% 12%, rgba(221, 248, 238, 0.85) 0%, transparent 38%),
+    radial-gradient(circle at 92% 10%, rgba(241, 247, 255, 0.95) 0%, transparent 40%),
+    radial-gradient(circle at 75% 85%, rgba(246, 243, 255, 0.85) 0%, transparent 42%),
+    linear-gradient(180deg, #FFFFFF 0%, #F8FBFA 45%, #EFFAF6 100%);
+  background-attachment: fixed;
   overflow-x: hidden;
+  min-height: 100vh;
 }
 
 h1, h2, h3, h4 {
@@ -39,33 +48,72 @@ h1, h2, h3, h4 {
   font-variant-numeric: tabular-nums;
 }
 
-.hero-ambient {
-  background:
-    radial-gradient(circle at 85% 15%, rgba(46, 184, 114, 0.14), transparent 42%),
-    radial-gradient(circle at 10% 80%, rgba(12, 61, 53, 0.08), transparent 40%),
-    linear-gradient(180deg, #FFFFFF 0%, #F4FAF7 100%);
+.glass-card {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 10px 32px -12px rgba(23, 43, 58, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  border-radius: 22px;
 }
 
-.emerald-banner-gradient {
-  background: linear-gradient(135deg, #0C3D35 0%, #15664B 52%, #2EB872 100%);
+.glass-card-strong {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 18px 44px -16px rgba(8, 123, 112, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+  border-radius: 24px;
 }
 
-.phone-header-gradient {
-  background: linear-gradient(160deg, #1E9E5E 0%, #2EB872 55%, #16654C 100%);
+.glass-navbar {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 8px 28px -12px rgba(23, 43, 58, 0.1);
 }
 
-@keyframes subtleFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
+.glass-sidebar {
+  background: rgba(255, 255, 255, 0.76);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-right: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 4px 0 24px -14px rgba(23, 43, 58, 0.06);
 }
 
-.animate-subtle-float {
-  animation: subtleFloat 5.5s ease-in-out infinite;
+.text-gradient-teal {
+  background: linear-gradient(120deg, #087B70 0%, #0AA58F 55%, #39B980 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.bg-teal-gradient {
+  background: linear-gradient(135deg, #087B70 0%, #0AA58F 60%, #39B980 100%);
+}
+
+@keyframes glassFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+
+.animate-glass-float {
+  animation: glassFloat 6s ease-in-out infinite;
+}
+
+.animate-glass-float-delayed {
+  animation: glassFloat 6.5s ease-in-out 1.4s infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .animate-subtle-float { animation: none; }
+  .animate-glass-float,
+  .animate-glass-float-delayed { animation: none; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
