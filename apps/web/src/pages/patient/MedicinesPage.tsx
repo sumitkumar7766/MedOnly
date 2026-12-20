@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Pill, Search } from 'lucide-react';
+import { AlertTriangle, Pill, Search } from 'lucide-react';
 import type { MedicineComparisonResult, MedicineProductSummary } from '@medonly/shared-types';
 import { apiRequest } from '../../services/api';
 import { PatientLayout } from '../../components/layout/Layouts';
@@ -81,7 +81,7 @@ export function MedicinesPage() {
                       </p>
                     )}
                   </div>
-                </div>
+                </li>
               ))}
             </div>
           )}
