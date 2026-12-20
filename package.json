@@ -1,0 +1,26 @@
+{
+  "name": "medonly-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MedOnly — AI-Powered Smart Healthcare Navigation & Medical Cost Optimization Platform (Phase 1 Monorepo Foundation)",
+  "workspaces": [
+    "apps/web",
+    "apps/mobile",
+    "apps/api",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=@medonly/web --if-present",
+    "dev:api": "npm run dev --workspace=@medonly/api --if-present",
+    "dev:mobile": "npm run start --workspace=@medonly/mobile --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "build:web": "npm run build --workspace=@medonly/web --if-present",
+    "build:api": "npm run build --workspace=@medonly/api --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}
