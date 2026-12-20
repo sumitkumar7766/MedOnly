@@ -74,3 +74,6 @@ Desktop.ini
 # Temporary files
 tmp/
 temp/
+
+# Private uploaded bills (never commit)
+storage/

@@ -1,0 +1,74 @@
+import express, { type Request, type Response } from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import { env } from './config/environment';
+import { getDatabaseStatus } from './config/database';
+import { generalLimiter } from './middleware/rateLimit';
+import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { authRouter } from './modules/auth/auth.routes';
+import { usersRouter } from './modules/users/user.routes';
+import { notificationsRouter } from './modules/notifications/notification.routes';
+import { aiRouter } from './modules/ai/ai.routes';
+import { hospitalsRouter } from './modules/hospitals/hospital.routes';
+import { doctorsRouter } from './modules/doctors/doctor.routes';
+import { savedItemsRouter } from './modules/saved/saved.routes';
+import { costsRouter } from './modules/costs/cost.routes';
+import { budgetsRouter } from './modules/budgets/budget.routes';
+import { billsRouter } from './modules/bills/bill.routes';
+import { medicinesRouter } from './modules/medicines/medicine.routes';
+import { adminRouter } from './modules/admin/admin.routes';
+
+export function createApp() {
+  const app = express();
+
+  app.set('trust proxy', 1);
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, true);
+        if (env.corsOrigins.includes(origin) || env.isDev) {
+          return callback(null, true);
+        }
+        return callback(new Error('Origin not permitted by CORS policy'));
+      },
+      credentials: true,
+    }),
+  );
+  app.use(cookieParser());
+  app.use(express.json({ limit: '2mb' }));
+  app.use(express.urlencoded({ extended: true }));
+  app.use(generalLimiter);
+
+  const healthHandler = (_req: Request, res: Response) => {
+    const db = getDatabaseStatus();
+    res.status(200).json({
+      success: true,
+      message: 'MedOnly API is running',
+      service: 'backend',
+      database: db,
+    });
+  };
+
+  app.get('/health', healthHandler);
+  app.get(`${env.API_PREFIX}/health`, healthHandler);
+
+  app.use(`${env.API_PREFIX}/auth`, authRouter);
+  app.use(`${env.API_PREFIX}/users`, usersRouter);
+  app.use(`${env.API_PREFIX}/notifications`, notificationsRouter);
+  app.use(`${env.API_PREFIX}/ai`, aiRouter);
+  app.use(`${env.API_PREFIX}/hospitals`, hospitalsRouter);
+  app.use(`${env.API_PREFIX}/doctors`, doctorsRouter);
+  app.use(`${env.API_PREFIX}/users/me/saved-items`, savedItemsRouter);
+  app.use(`${env.API_PREFIX}`, costsRouter);
+  app.use(`${env.API_PREFIX}/budgets`, budgetsRouter);
+  app.use(`${env.API_PREFIX}/bills`, billsRouter);
+  app.use(`${env.API_PREFIX}/medicines`, medicinesRouter);
+  app.use(`${env.API_PREFIX}/admin`, adminRouter);
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+}

@@ -1,0 +1,104 @@
+import { useQuery } from '@tanstack/react-query';
+import { Building2, FileSearch, Pill, Stethoscope, Users } from 'lucide-react';
+import type { AdminOverviewStats, PublicUser } from '@medonly/shared-types';
+import { apiRequest } from '../../services/api';
+import { AdminLayout } from '../../components/layout/Layouts';
+import { Badge, Card, LoadingState, PageHeader, StatCard } from '../../components/ui';
+
+export function AdminDashboardPage() {
+  const overview = useQuery({
+    queryKey: ['admin-dashboard'],
+    queryFn: () => apiRequest<AdminOverviewStats>('/admin/dashboard'),
+  });
+
+  const users = useQuery({
+    queryKey: ['admin-users'],
+    queryFn: () => apiRequest<{ items: PublicUser[] }>('/admin/users'),
+  });
+
+  if (overview.isLoading) {
+    return (
+      <AdminLayout>
+        <LoadingState label="Loading platform metrics..." />
+      </AdminLayout>
+    );
+  }
+
+  const stats = overview.data;
+
+  return (
+    <AdminLayout>
+      <PageHeader
+        title="Admin Overview"
+        subtitle="Live database counts, provider integration health, and user directory."
+      />
+      {stats && (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <StatCard label="Patients" value={stats.totalPatients} icon={<Users className="h-5 w-5" />} />
+            <StatCard label="Hospitals" value={stats.totalHospitals} hint={`${stats.verifiedHospitals} verified`} icon={<Building2 className="h-5 w-5" />} />
+            <StatCard label="Doctors" value={stats.totalDoctors} icon={<Stethoscope className="h-5 w-5" />} />
+            <StatCard label="Medicines" value={stats.totalMedicines} icon={<Pill className="h-5 w-5" />} />
+            <StatCard label="Bills Analyzed" value={stats.totalBillsAnalyzed} icon={<FileSearch className="h-5 w-5" />} />
+          </div>
+
+          <Card className="mt-6">
+            <h2 className="mb-3 text-sm font-semibold text-[#172B35]">Integration Configuration Status</h2>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-[#E2E8F0] text-[#64748B]">
+                  <tr>
+                    <th className="py-2">Service</th>
+                    <th className="py-2">Provider</th>
+                    <th className="py-2">Status</th>
+                    <th className="py-2">Details</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2E8F0]">
+                  {stats.integrations.map((i) => (
+                    <tr key={i.name}>
+                      <td className="py-2.5 font-medium text-[#172B35]">{i.name}</td>
+                      <td className="py-2.5 text-[#64748B]">{i.provider}</td>
+                      <td className="py-2.5">
+                        <Badge tone={i.configured ? 'success' : 'warning'}>
+                          {i.configured ? 'CONFIGURED' : 'NOT CONFIGURED'}
+                        </Badge>
+                      </td>
+                      <td className="py-2.5 text-[#64748B]">{i.statusMessage}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </>
+      )}
+
+      <Card className="mt-6">
+        <h2 className="mb-3 text-sm font-semibold text-[#172B35]">Registered Users</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-[#E2E8F0] text-[#64748B]">
+              <tr>
+                <th className="py-2">Name</th>
+                <th className="py-2">Email</th>
+                <th className="py-2">Role</th>
+                <th className="py-2">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E2E8F0]">
+              {(users.data?.items ?? []).map((u) => (
+                <tr key={u.id}>
+                  <td className="py-2.5 font-medium text-[#172B35]">{u.fullName}</td>
+                  <td className="py-2.5 text-[#64748B]">{u.email}</td>
+                  <td className="py-2.5"><Badge tone={u.role === 'ADMIN' ? 'teal' : 'neutral'}>{u.role}</Badge></td>
+                  <td className="py-2.5"><Badge tone={u.isActive ? 'success' : 'danger'}>{u.isActive ? 'Active' : 'Inactive'}</Badge></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </AdminLayout>
+  );
+}

@@ -1,0 +1,59 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  ai-service:
+    build:
+      context: ./apps/ai-service
+    restart: unless-stopped
+    environment:
+      AI_SERVICE_INTERNAL_SECRET: ${AI_SERVICE_INTERNAL_SECRET:-replace-with-shared-internal-secret-min-24-chars}
+      LLM_PROVIDER: ${LLM_PROVIDER:-none}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      OCR_PROVIDER: ${OCR_PROVIDER:-none}
+      OCR_API_KEY: ${OCR_API_KEY:-}
+    ports:
+      - "8000:8000"
+
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.api
+    restart: unless-stopped
+    depends_on:
+      - mongo
+      - ai-service
+    environment:
+      NODE_ENV: production
+      PORT: 5001
+      MONGODB_URI: mongodb://mongo:27017/medonly
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      AI_SERVICE_URL: http://ai-service:8000
+      AI_SERVICE_INTERNAL_SECRET: ${AI_SERVICE_INTERNAL_SECRET:-replace-with-shared-internal-secret-min-24-chars}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+    ports:
+      - "5001:5001"
+    volumes:
+      - bill_storage:/app/apps/api/storage/private-bills
+
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "5173:80"
+
+volumes:
+  mongo_data:
+  bill_storage:

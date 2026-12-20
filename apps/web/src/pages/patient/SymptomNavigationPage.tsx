@@ -1,0 +1,118 @@
+import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+import { AlertTriangle, ArrowRight } from 'lucide-react';
+import type { SymptomNavigationResult } from '@medonly/shared-types';
+import { apiRequest } from '../../services/api';
+import { PatientLayout } from '../../components/layout/Layouts';
+import { Badge, Button, Card, ErrorState, Input, PageHeader } from '../../components/ui';
+
+export function SymptomNavigationPage() {
+  const [symptomsText, setSymptomsText] = useState('');
+  const [duration, setDuration] = useState('');
+  const [severity, setSeverity] = useState('Moderate');
+  const [result, setResult] = useState<SymptomNavigationResult | null>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const symptoms = symptomsText.split(',').map((s) => s.trim()).filter(Boolean);
+    if (!symptoms.length) {
+      setError('Enter at least one symptom.');
+      return;
+    }
+    setError('');
+    setLoading(true);
+    try {
+      const data = await apiRequest<SymptomNavigationResult>('/ai/symptom-navigation', {
+        method: 'POST',
+        body: JSON.stringify({ symptoms, duration: duration || undefined, severity }),
+      });
+      setResult(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to run symptom navigation.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <PatientLayout>
+      <PageHeader
+        title="Symptom-to-Specialty Guide"
+        subtitle="Structured navigation suggestions — never a medical diagnosis."
+      />
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {error && <ErrorState message={error} />}
+            <Input
+              label="Symptoms (comma-separated)"
+              value={symptomsText}
+              onChange={(e) => setSymptomsText(e.target.value)}
+              placeholder="e.g., frequent headache, dizziness"
+              required
+            />
+            <Input
+              label="Duration (optional)"
+              value={duration}
+              onChange={(e) => setDuration(e.target.value)}
+              placeholder="e.g., 5 days"
+            />
+            <div className="space-y-1.5">
+              <label className="block text-sm font-medium text-[#172B35]">Severity</label>
+              <select
+                value={severity}
+                onChange={(e) => setSeverity(e.target.value)}
+                className="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm"
+              >
+                <option value="Mild">Mild</option>
+                <option value="Moderate">Moderate</option>
+                <option value="Severe">Severe</option>
+              </select>
+            </div>
+            <Button type="submit" loading={loading}>Find Relevant Specialties</Button>
+          </form>
+        </Card>
+
+        <Card>
+          <h2 className="text-sm font-semibold text-[#172B35]">Navigation Suggestions</h2>
+          {!result ? (
+            <p className="mt-3 text-sm text-[#64748B]">
+              Enter symptoms to see potentially relevant medical specialties and follow-up questions.
+            </p>
+          ) : (
+            <div className="mt-3 space-y-4">
+              {result.safetyNotice && (
+                <div className="flex items-start gap-2 rounded-lg border border-[#FCA5A5] bg-[#FEF2F2] p-3 text-sm text-[#991B1B]">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <p>{result.safetyNotice}</p>
+                </div>
+              )}
+              <div className="space-y-2.5">
+                {result.suggestedSpecialties.map((s) => (
+                  <div key={s.specialty} className="rounded-lg border border-[#E2E8F0] p-3">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-[#172B35]">{s.specialty}</span>
+                      <Badge tone={s.urgencyHint === 'EMERGENCY' ? 'danger' : 'teal'}>
+                        {s.urgencyHint}
+                      </Badge>
+                    </div>
+                    <p className="mt-1 text-xs text-[#64748B]">{s.reason}</p>
+                    <Link
+                      to={`/patient/doctors?specialty=${encodeURIComponent(s.specialty)}`}
+                      className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[#0D9488] hover:underline"
+                    >
+                      Find {s.specialty} doctors <ArrowRight className="h-3 w-3" />
+                    </Link>
+                  </div>
+                ))}
+              </div>
+              <p className="text-xs text-[#64748B]">{result.disclaimer}</p>
+            </div>
+          )}
+        </Card>
+      </div>
+    </PatientLayout>
+  );
+}

@@ -1,8 +1,8 @@
 {
   "name": "medonly-monorepo",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "MedOnly — AI-Powered Smart Healthcare Navigation & Medical Cost Optimization Platform (Phase 1 Monorepo Foundation)",
+  "description": "MedOnly — AI-Powered Healthcare Navigation, Medical Cost Intelligence & Optimization Platform",
   "workspaces": [
     "apps/web",
     "apps/mobile",
@@ -10,14 +10,19 @@
     "packages/*"
   ],
   "scripts": {
-    "dev:web": "npm run dev --workspace=@medonly/web --if-present",
-    "dev:api": "npm run dev --workspace=@medonly/api --if-present",
-    "dev:mobile": "npm run start --workspace=@medonly/mobile --if-present",
-    "build": "npm run build --workspaces --if-present",
-    "build:web": "npm run build --workspace=@medonly/web --if-present",
-    "build:api": "npm run build --workspace=@medonly/api --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present",
-    "lint": "npm run lint --workspaces --if-present"
+    "dev:web": "npm run dev --workspace=@medonly/web",
+    "dev:api": "npm run dev --workspace=@medonly/api",
+    "dev:mobile": "npm run start --workspace=@medonly/mobile",
+    "dev:ai": "cd apps/ai-service && .venv/bin/uvicorn main:app --reload --host 0.0.0.0 --port 8000",
+    "build": "npm run build --workspace=@medonly/design-tokens && npm run build --workspace=@medonly/shared-types && npm run build --workspace=@medonly/api && npm run build --workspace=@medonly/web",
+    "build:packages": "npm run build --workspace=@medonly/design-tokens && npm run build --workspace=@medonly/shared-types",
+    "build:web": "npm run build --workspace=@medonly/web",
+    "build:api": "npm run build --workspace=@medonly/api",
+    "typecheck": "npm run build:packages && npm run typecheck --workspace=@medonly/api && npm run typecheck --workspace=@medonly/web && npm run typecheck --workspace=@medonly/mobile",
+    "test:api": "npm run test --workspace=@medonly/api",
+    "test:web": "npm run test --workspace=@medonly/web",
+    "test:ai": "cd apps/ai-service && .venv/bin/pytest -q",
+    "seed:admin": "npm run seed:admin --workspace=@medonly/api"
   },
   "engines": {
     "node": ">=20.0.0",
