@@ -37,7 +37,7 @@ const envSchema = z.object({
   EMAIL_FROM: z.string().default('no-reply@medonly.example'),
   AI_SERVICE_URL: z.string().default('http://127.0.0.1:8000'),
   AI_SERVICE_INTERNAL_SECRET: z.string().optional(),
-  AI_SERVICE_TIMEOUT_MS: z.coerce.number().int().positive().default(15000),
+  AI_SERVICE_TIMEOUT_MS: z.coerce.number().int().positive().default(65000),
   BILL_STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
   BILL_STORAGE_LOCAL_DIR: z.string().default('./storage/private-bills'),
   BILL_MAX_FILE_SIZE_MB: z.coerce.number().positive().max(25).default(10),

@@ -110,6 +110,29 @@ export interface DataProvenance {
 // ============================================================================
 export type ChatRole = 'user' | 'assistant' | 'system';
 export type SafetyLevel = 'NORMAL' | 'URGENT' | 'EMERGENCY';
+export type AiLanguage = 'english' | 'hindi' | 'hinglish';
+export type AiIntent =
+  | 'EMERGENCY'
+  | 'SYMPTOM_NAVIGATION'
+  | 'HOSPITAL_DISCOVERY'
+  | 'HOSPITAL_COMPARISON'
+  | 'DOCTOR_DISCOVERY'
+  | 'COST_ESTIMATION'
+  | 'DIAGNOSTICS'
+  | 'BILL_EXPLANATION'
+  | 'MEDICINE_COMPARISON'
+  | 'BUDGET_GUIDANCE'
+  | 'SAVED_HOSPITALS'
+  | 'VISIT_PREPARATION'
+  | 'MEDICATION_SAFETY'
+  | 'DIAGNOSIS_BOUNDARY'
+  | 'GENERAL_GUIDANCE';
+
+export type AffordabilityTier =
+  | 'MORE_AFFORDABLE'
+  | 'MID_RANGE'
+  | 'HIGHER_ESTIMATED_COST'
+  | 'UNAVAILABLE';
 
 export interface SafetyMetadata {
   level: SafetyLevel;
@@ -123,10 +146,120 @@ export interface SpecialtySuggestion {
   urgencyHint: SafetyLevel;
 }
 
+export interface AiGuidanceOption {
+  title: string;
+  description: string;
+  affordabilityTier?: AffordabilityTier;
+}
+
+export interface AiGuidanceBlock {
+  summary: string;
+  options: AiGuidanceOption[];
+  considerations: string[];
+  nextSteps: string[];
+}
+
+export interface AiHospitalResultCard {
+  id: string;
+  name: string;
+  hospitalType: string;
+  city: string;
+  state: string;
+  locality?: string;
+  address: string;
+  distanceKm?: number | null;
+  specialties: string[];
+  facilities: string[];
+  emergencyAvailable: boolean;
+  phone?: string;
+  directionsUrl?: string | null;
+  verificationStatus: VerificationStatus | string;
+  sourceName: string;
+  lastVerifiedAt?: string | null;
+  affordabilityTier?: AffordabilityTier;
+  estimatedMinCost?: number | null;
+  estimatedMaxCost?: number | null;
+  roomCategory?: RoomCategory | null;
+  treatmentName?: string | null;
+  missingInformation?: string[];
+}
+
+export interface AiCostResultCard {
+  treatmentName: string;
+  hospitalName?: string | null;
+  city: string;
+  roomCategory: RoomCategory | string;
+  minimumCost: number | null;
+  maximumCost: number | null;
+  currency: string;
+  pricingType?: string | null;
+  scope: string;
+  affordabilityTier?: AffordabilityTier;
+  excludedComponents?: string[];
+  verificationStatus?: string;
+  lastVerifiedAt?: string | null;
+  limitations?: string[];
+}
+
+export interface AiDoctorResultCard {
+  id: string;
+  fullName: string;
+  specialty: string;
+  qualifications: string[];
+  experienceYears?: number | null;
+  hospitalNames: string[];
+  city: string;
+  state: string;
+  consultationType: string[];
+  consultationFee?: number | null;
+  languages: string[];
+  verificationStatus: string;
+  sourceName: string;
+}
+
+export interface AiMedicineResultCard {
+  brandName: string;
+  genericName: string;
+  dosageForm: string;
+  route: string;
+  releaseType: string;
+  packSize: number;
+  packUnit: string;
+  price: number | null;
+  currency: string;
+  isEquivalent?: boolean;
+  potentialSavingsPercent?: number | null;
+  verificationStatus: string;
+  warning?: string;
+}
+
+export interface AiSourceRef {
+  name: string;
+  type: string;
+  verificationStatus: string;
+  lastUpdatedAt?: string | null;
+}
+
+export interface ConversationContextState {
+  city?: string | null;
+  locality?: string | null;
+  pincode?: string | null;
+  specialty?: string | null;
+  treatment?: string | null;
+  roomCategory?: RoomCategory | null;
+  budgetMax?: number | null;
+  hospitalType?: HospitalType | null;
+  selectedHospitalIds?: string[];
+  activeBillId?: string | null;
+  language?: AiLanguage;
+  lastIntent?: AiIntent;
+}
+
 export interface ConversationSummary {
   id: string;
   title: string;
   status: 'ACTIVE' | 'ARCHIVED';
+  contextState?: ConversationContextState;
   lastMessageAt: string;
   createdAt: string;
 }
@@ -136,10 +269,53 @@ export interface ConversationMessage {
   conversationId: string;
   role: ChatRole;
   content: string;
+  intent?: AiIntent;
+  language?: AiLanguage;
+  emergency?: boolean;
   safetyMetadata: SafetyMetadata;
+  guidance?: AiGuidanceBlock | null;
   suggestedSpecialties?: SpecialtySuggestion[];
   followUpQuestions?: string[];
+  hospitalResults?: AiHospitalResultCard[];
+  costResults?: AiCostResultCard[];
+  doctorResults?: AiDoctorResultCard[];
+  medicineResults?: AiMedicineResultCard[];
+  sources?: AiSourceRef[];
+  limitations?: string[];
+  model?: string | null;
   createdAt: string;
+}
+
+export interface AiChatResponsePayload {
+  conversationId: string;
+  messageId: string;
+  content: string;
+  answer: string; // backwards-compatible alias for content
+  intent: AiIntent;
+  language: AiLanguage;
+  emergency: boolean;
+  safetyMetadata: SafetyMetadata;
+  guidance?: AiGuidanceBlock | null;
+  suggestedSpecialties: SpecialtySuggestion[];
+  followUpQuestions: string[];
+  hospitalResults: AiHospitalResultCard[];
+  costResults: AiCostResultCard[];
+  doctorResults: AiDoctorResultCard[];
+  medicineResults: AiMedicineResultCard[];
+  sources: AiSourceRef[];
+  limitations: string[];
+  contextState?: ConversationContextState;
+  model?: string | null;
+}
+
+export interface AiStatusPayload {
+  serviceReachable: boolean;
+  llmConfigured: boolean;
+  provider: string;
+  model: string | null;
+  fallbackModel: string | null;
+  streamingSupported: boolean;
+  toolsEnabled: string[];
 }
 
 export interface SymptomNavigationResult {

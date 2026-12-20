@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Pill, Search } from 'lucide-react';
 import type { MedicineComparisonResult, MedicineProductSummary } from '@medonly/shared-types';
@@ -68,7 +68,7 @@ export function MedicinesPage() {
           ) : (
             <div className="space-y-2.5">
               {comparison.alternatives.map((a) => (
-                <li key={a.product.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#DCE4DA] bg-white p-3">
+                <div key={a.product.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#DCE4DA] bg-white p-3">
                   <div>
                     <p className="font-semibold text-[#141B16]">{a.product.brandName}</p>
                     <p className="text-xs text-[#5F6B62]">{a.assumption}</p>
@@ -78,7 +78,7 @@ export function MedicinesPage() {
                     {a.potentialSavingsPercent !== null && a.potentialSavingsPercent > 0 && (
                       <p className="text-xs font-medium text-[#4B7A47]">
                         ~{a.potentialSavingsPercent}% lower per unit
-                      </Badge>
+                      </p>
                     )}
                   </div>
                 </div>

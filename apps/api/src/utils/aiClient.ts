@@ -58,3 +58,110 @@ export async function callAiService<T>(options: AiServiceRequestOptions): Promis
     clearTimeout(timeout);
   }
 }
+
+export async function fetchAiServiceStream(
+  path: string,
+  body: unknown,
+  externalSignal?: AbortSignal,
+): Promise<globalThis.Response> {
+  const url = `${env.AI_SERVICE_URL.replace(/\/$/, '')}${path}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), env.AI_SERVICE_TIMEOUT_MS);
+
+  const onExternalAbort = () => controller.abort();
+  externalSignal?.addEventListener('abort', onExternalAbort, { once: true });
+
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Internal-Secret': env.aiServiceInternalSecret,
+        Accept: 'text/event-stream',
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+
+    if (!response.ok || !response.body) {
+      const errJson = (await response.json().catch(() => null)) as {
+        detail?: string;
+        message?: string;
+      } | null;
+      throw new AppError(
+        response.status >= 400 && response.status < 600 ? response.status : 503,
+        errJson?.message || errJson?.detail || 'AI streaming service returned an error.',
+      );
+    }
+    clearTimeout(timeout);
+    return response;
+  } catch (err) {
+    clearTimeout(timeout);
+    externalSignal?.removeEventListener('abort', onExternalAbort);
+    if (err instanceof AppError) throw err;
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new AppError(504, 'AI streaming request timed out or was cancelled.');
+    }
+    throw new AppError(
+      503,
+      'AI service is currently unavailable. Please verify it is running and configured.',
+    );
+  }
+}
+
+export async function getAiServiceHealth(): Promise<{
+  reachable: boolean;
+  llmConfigured: boolean;
+  provider: string;
+  model: string | null;
+  fallbackModel: string | null;
+  streamingSupported: boolean;
+}> {
+  const url = `${env.AI_SERVICE_URL.replace(/\/$/, '')}/health`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3500);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) {
+      return {
+        reachable: false,
+        llmConfigured: false,
+        provider: 'openrouter',
+        model: null,
+        fallbackModel: null,
+        streamingSupported: false,
+      };
+    }
+    const data = (await res.json()) as {
+      providers?: {
+        llm?: {
+          provider?: string;
+          configured?: boolean;
+          model?: string | null;
+          fallbackModel?: string | null;
+          streamingSupported?: boolean;
+        };
+      };
+    };
+    const llm = data.providers?.llm;
+    return {
+      reachable: true,
+      llmConfigured: Boolean(llm?.configured),
+      provider: llm?.provider || 'openrouter',
+      model: llm?.model ?? null,
+      fallbackModel: llm?.fallbackModel ?? null,
+      streamingSupported: Boolean(llm?.streamingSupported),
+    };
+  } catch {
+    return {
+      reachable: false,
+      llmConfigured: false,
+      provider: 'openrouter',
+      model: null,
+      fallbackModel: null,
+      streamingSupported: false,
+    };
+  } finally {
+    clearTimeout(timeout);
+  }
+}

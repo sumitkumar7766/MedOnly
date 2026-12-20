@@ -1,3 +1,4 @@
+from typing import Any
 from pydantic import BaseModel, Field
 
 
@@ -6,9 +7,16 @@ class ChatMessageInput(BaseModel):
     content: str = Field(min_length=1, max_length=4000)
 
 
+class PlanToolsRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=4000)
+    conversationContext: dict[str, Any] = Field(default_factory=dict)
+
+
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
     history: list[ChatMessageInput] = Field(default_factory=list, max_length=20)
+    conversationContext: dict[str, Any] = Field(default_factory=dict)
+    toolResults: dict[str, Any] = Field(default_factory=dict)
 
 
 class SymptomNavigationRequest(BaseModel):

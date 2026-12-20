@@ -1,14 +1,29 @@
+import json
+from typing import AsyncIterator
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import StreamingResponse
 from app.core.security import verify_internal_secret
 from app.schemas.models import (
     BillAnalyzeRequest,
     BillExplainRequest,
     ChatRequest,
+    PlanToolsRequest,
     SymptomNavigationRequest,
 )
-from app.services.safety_service import evaluate_safety
+from app.services.safety_service import (
+    classify_intent,
+    detect_language,
+    evaluate_safety,
+    sanitize_ai_output,
+)
 from app.services.specialty_service import recommend_specialties
-from app.services.llm_service import generate_llm_response
+from app.services.llm_service import generate_llm_response, stream_openrouter_response
+from app.services.guidance_service import (
+    build_grounded_system_context,
+    build_guidance_block,
+    extract_context_updates,
+    plan_approved_tools,
+)
 from app.services.bill_intelligence import (
     classify_charge,
     detect_duplicates_and_anomalies,
@@ -22,36 +37,101 @@ router = APIRouter(
 )
 
 
+def _sse_event(event: str, payload: dict) -> str:
+    return f"event: {event}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+
+@router.post("/plan-tools")
+async def plan_tools_endpoint(payload: PlanToolsRequest) -> dict:
+    safety = evaluate_safety(payload.message)
+    language = detect_language(payload.message)
+    intent = classify_intent(payload.message, safety)
+    matches, _ = recommend_specialties(payload.message, safety.level)
+    updated_context = extract_context_updates(
+        payload.message,
+        payload.conversationContext,
+        intent,
+        language,
+        matches,
+    )
+    planned_tools = plan_approved_tools(payload.message, intent, updated_context)
+
+    return {
+        "success": True,
+        "message": "Tool plan generated.",
+        "data": {
+            "intent": intent,
+            "language": language,
+            "safetyMetadata": {
+                "level": safety.level,
+                "triggeredRules": safety.triggered_rules,
+                "notice": safety.notice,
+            },
+            "boundaryFlags": safety.boundary_flags,
+            "updatedContext": updated_context,
+            "plannedTools": planned_tools,
+        },
+    }
+
+
 @router.post("/chat")
 async def chat_endpoint(payload: ChatRequest) -> dict:
     # Deterministic safety layer MUST run before LLM generation
     safety = evaluate_safety(payload.message)
+    language = detect_language(payload.message)
+    intent = classify_intent(payload.message, safety)
     matches, follow_ups = recommend_specialties(payload.message, safety.level)
     suggested_specialties = [
         {"specialty": m.specialty, "reason": m.reason, "urgencyHint": m.urgency_hint}
         for m in matches
     ]
+    updated_context = extract_context_updates(
+        payload.message,
+        payload.conversationContext,
+        intent,
+        language,
+        matches,
+    )
 
     if safety.level == "EMERGENCY":
-        # Never delay emergency advice waiting on an LLM
         return {
             "success": True,
             "message": "Emergency safety notice generated.",
             "data": {
+                "content": safety.notice,
                 "answer": safety.notice,
+                "intent": "EMERGENCY",
+                "language": language,
+                "emergency": True,
                 "safetyMetadata": {
                     "level": safety.level,
                     "triggeredRules": safety.triggered_rules,
                     "notice": safety.notice,
                 },
-                "suggestedSpecialties": [
-                    {
-                        "specialty": "Emergency Medicine",
-                        "reason": "Immediate emergency evaluation is recommended.",
-                        "urgencyHint": "EMERGENCY",
-                    }
-                ],
+                "guidance": {
+                    "summary": "Immediate emergency care is recommended.",
+                    "options": [
+                        {
+                            "title": "Emergency Services (India: 112 / 108)",
+                            "description": "Call local emergency services or visit the nearest emergency department immediately.",
+                        }
+                    ],
+                    "considerations": [
+                        "MedOnly AI cannot reliably assess emergencies through chat.",
+                        "No emergency service has been contacted on your behalf.",
+                    ],
+                    "nextSteps": [
+                        "Call 112 or 108 immediately if experiencing serious warning signs.",
+                        "Have someone stay with you until professional help arrives.",
+                    ],
+                },
+                "suggestedSpecialties": suggested_specialties,
                 "followUpQuestions": [],
+                "sources": [],
+                "limitations": ["Emergency response bypassed LLM to avoid delay."],
+                "contextState": updated_context,
+                "model": None,
+                "usage": {},
             },
         }
 
@@ -59,26 +139,202 @@ async def chat_endpoint(payload: ChatRequest) -> dict:
         *[{"role": m.role, "content": m.content} for m in payload.history],
         {"role": "user", "content": payload.message},
     ]
-    extra_context = (
-        f"Safety assessment: {safety.level}. "
-        f"Potentially relevant specialties: {', '.join(m.specialty for m in matches)}."
+    extra_context = build_grounded_system_context(
+        safety=safety,
+        intent=intent,
+        language=language,
+        context=updated_context,
+        matches=matches,
+        tool_results=payload.toolResults or None,
     )
-    answer = await generate_llm_response(messages, extra_context)
+
+    llm_result = await generate_llm_response(messages, extra_context)
+    cleaned_answer, audit_notes = sanitize_ai_output(llm_result["content"], safety.level)
+
+    tool_limitations = list((payload.toolResults or {}).get("limitations") or [])
+    limitations = [*tool_limitations, *audit_notes]
+    sources = list((payload.toolResults or {}).get("sources") or [])
+    guidance = build_guidance_block(intent, language, matches, payload.toolResults, limitations)
 
     return {
         "success": True,
         "message": "Response generated successfully.",
         "data": {
-            "answer": answer,
+            "content": cleaned_answer,
+            "answer": cleaned_answer,
+            "intent": intent,
+            "language": language,
+            "emergency": False,
             "safetyMetadata": {
                 "level": safety.level,
                 "triggeredRules": safety.triggered_rules,
                 "notice": safety.notice,
             },
+            "guidance": guidance,
             "suggestedSpecialties": suggested_specialties,
             "followUpQuestions": follow_ups,
+            "sources": sources,
+            "limitations": limitations,
+            "contextState": updated_context,
+            "model": llm_result.get("model"),
+            "usage": llm_result.get("usage") or {},
         },
     }
+
+
+@router.post("/chat/stream")
+async def chat_stream_endpoint(payload: ChatRequest) -> StreamingResponse:
+    safety = evaluate_safety(payload.message)
+    language = detect_language(payload.message)
+    intent = classify_intent(payload.message, safety)
+    matches, follow_ups = recommend_specialties(payload.message, safety.level)
+    suggested_specialties = [
+        {"specialty": m.specialty, "reason": m.reason, "urgencyHint": m.urgency_hint}
+        for m in matches
+    ]
+    updated_context = extract_context_updates(
+        payload.message,
+        payload.conversationContext,
+        intent,
+        language,
+        matches,
+    )
+
+    async def event_gen() -> AsyncIterator[str]:
+        if safety.level == "EMERGENCY":
+            yield _sse_event(
+                "meta",
+                {
+                    "intent": "EMERGENCY",
+                    "language": language,
+                    "emergency": True,
+                    "safetyMetadata": {
+                        "level": safety.level,
+                        "triggeredRules": safety.triggered_rules,
+                        "notice": safety.notice,
+                    },
+                    "suggestedSpecialties": suggested_specialties,
+                },
+            )
+            yield _sse_event("token", {"delta": safety.notice})
+            yield _sse_event(
+                "done",
+                {
+                    "content": safety.notice,
+                    "intent": "EMERGENCY",
+                    "language": language,
+                    "emergency": True,
+                    "safetyMetadata": {
+                        "level": safety.level,
+                        "triggeredRules": safety.triggered_rules,
+                        "notice": safety.notice,
+                    },
+                    "guidance": {
+                        "summary": "Immediate emergency care is recommended.",
+                        "options": [
+                            {
+                                "title": "Emergency Services (India: 112 / 108)",
+                                "description": "Call local emergency services or visit the nearest emergency department immediately.",
+                            }
+                        ],
+                        "considerations": [
+                            "MedOnly AI cannot reliably assess emergencies through chat.",
+                            "No emergency service has been contacted on your behalf.",
+                        ],
+                        "nextSteps": ["Call 112 or 108 right away if experiencing serious warning signs."],
+                    },
+                    "suggestedSpecialties": suggested_specialties,
+                    "followUpQuestions": [],
+                    "sources": [],
+                    "limitations": ["Emergency response bypassed LLM to avoid delay."],
+                    "contextState": updated_context,
+                    "model": None,
+                    "usage": {},
+                },
+            )
+            return
+
+        yield _sse_event(
+            "meta",
+            {
+                "intent": intent,
+                "language": language,
+                "emergency": False,
+                "safetyMetadata": {
+                    "level": safety.level,
+                    "triggeredRules": safety.triggered_rules,
+                    "notice": safety.notice,
+                },
+                "suggestedSpecialties": suggested_specialties,
+            },
+        )
+
+        messages = [
+            *[{"role": m.role, "content": m.content} for m in payload.history],
+            {"role": "user", "content": payload.message},
+        ]
+        extra_context = build_grounded_system_context(
+            safety=safety,
+            intent=intent,
+            language=language,
+            context=updated_context,
+            matches=matches,
+            tool_results=payload.toolResults or None,
+        )
+
+        full_text_parts: list[str] = []
+        reported_model: str | None = None
+        usage: dict = {}
+
+        async for evt in stream_openrouter_response(messages, extra_context):
+            if evt["type"] == "token":
+                full_text_parts.append(evt["delta"])
+                yield _sse_event("token", {"delta": evt["delta"]})
+            elif evt["type"] == "error":
+                yield _sse_event("error", {"status": evt["status"], "message": evt["message"]})
+                return
+            elif evt["type"] == "done":
+                reported_model = evt.get("model")
+                usage = evt.get("usage") or {}
+
+        cleaned_answer, audit_notes = sanitize_ai_output("".join(full_text_parts), safety.level)
+        tool_limitations = list((payload.toolResults or {}).get("limitations") or [])
+        limitations = [*tool_limitations, *audit_notes]
+        sources = list((payload.toolResults or {}).get("sources") or [])
+        guidance = build_guidance_block(intent, language, matches, payload.toolResults, limitations)
+
+        yield _sse_event(
+            "done",
+            {
+                "content": cleaned_answer,
+                "intent": intent,
+                "language": language,
+                "emergency": False,
+                "safetyMetadata": {
+                    "level": safety.level,
+                    "triggeredRules": safety.triggered_rules,
+                    "notice": safety.notice,
+                },
+                "guidance": guidance,
+                "suggestedSpecialties": suggested_specialties,
+                "followUpQuestions": follow_ups,
+                "sources": sources,
+                "limitations": limitations,
+                "contextState": updated_context,
+                "model": reported_model,
+                "usage": usage,
+            },
+        )
+
+    return StreamingResponse(
+        event_gen(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @router.post("/symptom-navigation")
@@ -175,9 +431,10 @@ async def bill_explain_endpoint(payload: BillExplainRequest) -> dict:
         f"Items:\n{chr(10).join(summary_lines)}\n\n"
         f"Flagged findings:\n{chr(10).join(finding_lines) if finding_lines else 'None'}"
     )
-    explanation = await generate_llm_response([{"role": "user", "content": prompt}])
+    llm_res = await generate_llm_response([{"role": "user", "content": prompt}])
+    cleaned, _ = sanitize_ai_output(llm_res["content"], "NORMAL")
     return {
         "success": True,
         "message": "Bill explanation generated.",
-        "data": {"explanation": explanation},
+        "data": {"explanation": cleaned, "model": llm_res.get("model")},
     }

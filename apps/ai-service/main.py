@@ -7,8 +7,8 @@ settings = get_settings()
 
 app = FastAPI(
     title="MedOnly AI Service",
-    description="Internal healthcare navigation, safety, and bill intelligence service.",
-    version="1.0.0",
+    description="OpenRouter-powered healthcare navigation, safety, and bill intelligence service.",
+    version="2.0.0",
 )
 
 app.add_middleware(
@@ -28,8 +28,15 @@ async def health() -> dict:
         "service": "ai-service",
         "providers": {
             "llm": {
-                "provider": settings.llm_provider,
+                "provider": settings.effective_provider,
+                "model": settings.effective_model if settings.llm_configured else None,
+                "fallbackModel": settings.effective_fallback_model or None,
                 "configured": settings.llm_configured,
+                "streamingSupported": settings.effective_provider in (
+                    "openrouter",
+                    "openai",
+                    "openai_compatible",
+                ),
             },
             "ocr": {
                 "provider": settings.ocr_provider,
