@@ -1,4 +1,4 @@
-﻿import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Calculator, GitCompare, TestTubes } from 'lucide-react';
 import type {
@@ -90,7 +90,7 @@ export function CostEstimatorPage() {
                 {(treatments.data?.items ?? []).map((t) => (
                   <option key={t.id} value={t.id}>{t.name} ({t.category})</option>
                 ))}
-              </Select>
+              </select>
             </div>
             <div className="space-y-1.5">
               <label className="block text-sm font-medium text-[#141B16]">City</label>
@@ -111,7 +111,7 @@ export function CostEstimatorPage() {
                 {ROOM_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>{o.label}</option>
                 ))}
-              </Select>
+              </select>
             </div>
             <Button type="submit" size="lg" className="w-full" loading={loading}>
               Calculate Estimate

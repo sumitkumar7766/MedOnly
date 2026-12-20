@@ -1,6 +1,6 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Pill, Search } from 'lucide-react';
+import { AlertTriangle, Pill, Search } from 'lucide-react';
 import type { MedicineComparisonResult, MedicineProductSummary } from '@medonly/shared-types';
 import { apiRequest } from '../../services/api';
 import { PatientLayout } from '../../components/layout/Layouts';
@@ -78,10 +78,10 @@ export function MedicinesPage() {
                     {a.potentialSavingsPercent !== null && a.potentialSavingsPercent > 0 && (
                       <p className="text-xs font-medium text-[#4B7A47]">
                         ~{a.potentialSavingsPercent}% lower per unit
-                      </Badge>
+                      </p>
                     )}
                   </div>
-                </div>
+                </li>
               ))}
             </div>
           )}

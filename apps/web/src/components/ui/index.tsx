@@ -80,6 +80,32 @@ export function Input({
   );
 }
 
+export function Select({
+  label,
+  className = '',
+  id,
+  children,
+  ...props
+}: SelectHTMLAttributes<HTMLSelectElement> & { label?: string }) {
+  const selectId = id || props.name || label?.toLowerCase().replace(/\s+/g, '-');
+  return (
+    <div className="space-y-1.5">
+      {label && (
+        <label htmlFor={selectId} className="block text-sm font-semibold text-[#141B16]">
+          {label}
+        </label>
+      )}
+      <select
+        id={selectId}
+        className={`w-full rounded-2xl border border-[#DCE4DA] bg-white/90 px-4 py-2.5 text-sm text-[#141B16] focus:border-[#6E8967] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#6E8967]/20 transition-all ${className}`}
+        {...props}
+      >
+        {children}
+      </select>
+    </div>
+  );
+}
+
 export function Card({
   children,
   className = '',
@@ -117,9 +143,17 @@ export function Badge({
     danger: 'bg-[#FCE8E9] text-[#9E2D34]',
     neutral: 'bg-[#EDF1EC] text-[#535F56]',
   };
+  const dots = {
+    teal: 'bg-[#087F8C]',
+    sage: 'bg-[#6E8967]',
+    success: 'bg-[#21865B]',
+    warning: 'bg-[#B7791F]',
+    danger: 'bg-[#C74646]',
+    neutral: 'bg-[#61727C]',
+  };
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-tight ${tones[tone]} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-tight ${tones[tone]} ${className}`}
     >
       {dot && <span className={`h-1.5 w-1.5 rounded-full ${dots[tone]}`} aria-hidden="true" />}
       {children}

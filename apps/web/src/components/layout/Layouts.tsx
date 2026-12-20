@@ -26,14 +26,23 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
+function initialsOf(name?: string) {
+  if (!name) return 'MO';
+  return name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((n) => n[0]?.toUpperCase() || '')
+    .join('');
+}
+
 export function MedOnlyLogo({ to = '/' }: { to?: string }) {
   return (
-    <Link to={to} className="inline-flex items-center gap-2.5 font-bold text-[#141B16]">
-      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#6E8967] text-white shadow-[0_6px_16px_-6px_rgba(92,117,86,0.6)]">
+    <Link to={to} className="inline-flex items-center gap-2 font-bold text-[#10231C]">
+      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2EB872] text-white shadow-[0_8px_18px_-6px_rgba(46,184,114,0.6)]">
         <HeartPulse className="h-5 w-5" />
       </span>
-      <span className="text-lg tracking-tight">
-        Med<span className="text-[#5C7556]">Only</span>
+      <span className="font-[Manrope] text-xl font-extrabold tracking-tight">
+        med<span className="text-[#2EB872]">only</span>
       </span>
     </Link>
   );
@@ -43,26 +52,25 @@ export function PublicLayout({ children }: { children: ReactNode }) {
   const [mobileMenu, setMobileMenu] = useState(false);
 
   return (
-    <div className="sage-shell-bg flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 border-b border-white/60 bg-white/65 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
+    <div className="flex min-h-screen flex-col bg-[#F4FAF7]">
+      <header className="sticky top-0 z-30 border-b border-[#E2ECE6] bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
           <MedOnlyLogo />
-          <nav className="hidden items-center gap-1 rounded-full bg-white/75 p-1 text-sm font-medium text-[#5F6B62] shadow-xs border border-white md:flex">
-            <a href="#features" className="rounded-full px-4 py-1.5 hover:bg-[#E4ECE2] hover:text-[#141B16] transition-colors">Features</a>
-            <a href="#how-it-works" className="rounded-full px-4 py-1.5 hover:bg-[#E4ECE2] hover:text-[#141B16] transition-colors">How It Works</a>
-            <a href="#cost-optimization" className="rounded-full px-4 py-1.5 hover:bg-[#E4ECE2] hover:text-[#141B16] transition-colors">Cost Intelligence</a>
-            <a href="#about" className="rounded-full px-4 py-1.5 hover:bg-[#E4ECE2] hover:text-[#141B16] transition-colors">About</a>
+          <nav className="hidden items-center gap-6 text-sm font-medium text-[#5A6B63] md:flex" aria-label="Primary">
+            <a href="#features" className="hover:text-[#2EB872] transition-colors">Features</a>
+            <a href="#how-it-works" className="hover:text-[#2EB872] transition-colors">How It Works</a>
+            <a href="#trust" className="hover:text-[#2EB872] transition-colors">Transparency</a>
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="hidden items-center gap-2.5 md:flex">
             <Link
               to="/login"
-              className="rounded-full px-4 py-2 text-sm font-semibold text-[#141B16] hover:bg-white/80 transition-colors"
+              className="rounded-full px-4 py-2 text-sm font-semibold text-[#10231C] hover:bg-[#EAF8F0] transition-colors"
             >
               Sign In
             </Link>
             <Link
               to="/register"
-              className="rounded-full bg-[#0B0D0C] px-5 py-2 text-sm font-semibold text-white hover:bg-[#1E2620] shadow-[0_8px_18px_-8px_rgba(11,13,12,0.5)] transition-all"
+              className="rounded-full bg-[#2EB872] px-5 py-2 text-sm font-semibold text-white hover:bg-[#1F9359] shadow-[0_8px_18px_-8px_rgba(46,184,114,0.6)] transition-all"
             >
               Get Started
             </Link>
@@ -70,16 +78,29 @@ export function PublicLayout({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={() => setMobileMenu((s) => !s)}
-            className="rounded-xl p-2 text-[#61727C] hover:bg-[#F1F6F6] md:hidden"
+            className="rounded-xl p-2 text-[#5A6B63] hover:bg-[#EAF8F0] md:hidden"
             aria-label="Toggle menu"
           >
             {mobileMenu ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
+        {mobileMenu && (
+          <div className="border-t border-[#E2ECE6] bg-white px-4 py-4 md:hidden">
+            <div className="flex flex-col gap-1.5 text-sm font-medium text-[#10231C]">
+              <a href="#features" onClick={() => setMobileMenu(false)} className="rounded-xl px-3 py-2 hover:bg-[#EAF8F0]">Features</a>
+              <a href="#how-it-works" onClick={() => setMobileMenu(false)} className="rounded-xl px-3 py-2 hover:bg-[#EAF8F0]">How It Works</a>
+              <a href="#trust" onClick={() => setMobileMenu(false)} className="rounded-xl px-3 py-2 hover:bg-[#EAF8F0]">Transparency</a>
+              <div className="mt-2 flex gap-2 border-t border-[#E2ECE6] pt-3">
+                <Link to="/login" className="flex-1 rounded-full border border-[#E2ECE6] py-2.5 text-center font-semibold">Sign In</Link>
+                <Link to="/register" className="flex-1 rounded-full bg-[#2EB872] py-2.5 text-center font-semibold text-white">Get Started</Link>
+              </div>
+            </div>
+          </div>
+        )}
       </header>
       <main className="flex-1">{children}</main>
-      <footer className="border-t border-white/60 bg-white/55 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-sm text-[#5F6B62] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <footer className="border-t border-[#E2ECE6] bg-white">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-sm text-[#5A6B63] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <div>
             <MedOnlyLogo />
             <p className="mt-1.5 text-xs">Better Healthcare. Smarter Decisions. Lower Costs.</p>
