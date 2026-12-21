@@ -398,7 +398,7 @@ export interface DoctorSummary {
   provenance: DataProvenance;
 }
 
-export type SavedItemType = 'HOSPITAL' | 'DOCTOR';
+export type SavedItemType = 'HOSPITAL' | 'DOCTOR' | 'MEDICINE';
 
 export interface SavedItemSummary {
   id: string;
@@ -406,6 +406,7 @@ export interface SavedItemSummary {
   itemId: string;
   hospital?: HospitalSummary | null;
   doctor?: DoctorSummary | null;
+  medicine?: MedicineProductSummary | null;
   createdAt: string;
 }
 
@@ -685,6 +686,12 @@ export interface BillSummary {
 // ============================================================================
 // Medicine Cost Optimization
 // ============================================================================
+export type EquivalenceStatus =
+  | 'EXACT_EQUIVALENT'
+  | 'NOT_EQUIVALENT'
+  | 'INSUFFICIENT_DATA'
+  | 'REQUIRES_PHARMACIST_REVIEW';
+
 export interface MedicineIngredient {
   name: string;
   strength: string;
@@ -694,8 +701,12 @@ export interface MedicineIngredient {
 export interface MedicineProductSummary {
   id: string;
   medicineId: string;
+  name?: string;
   brandName: string;
   genericName: string;
+  isGeneric: boolean;
+  category?: string;
+  description?: string;
   activeIngredients: MedicineIngredient[];
   dosageForm: string;
   route: string;
@@ -706,26 +717,235 @@ export interface MedicineProductSummary {
   packUnit: string;
   manufacturer: string;
   regulatoryCode?: string;
+  regulatoryStatus?: string;
   price: number | null;
+  pricePerUnit: number | null;
   currency: string;
   pharmacyProvider?: string;
   inStock: boolean | null;
+  dataSource: string;
+  isDemo: boolean;
+  lastUpdatedAt: string;
   provenance: DataProvenance;
+}
+
+export interface PharmacyPriceSummary {
+  id: string;
+  medicineId: string;
+  pharmacyId?: string | null;
+  pharmacyName: string;
+  brandName: string;
+  mrp: number | null;
+  sellingPrice: number | null;
+  discountPercent: number | null;
+  packSize: number;
+  packUnit: string;
+  pricePerUnit: number | null;
+  currency: string;
+  availability: 'IN_STOCK' | 'OUT_OF_STOCK' | 'LIMITED' | 'UNAVAILABLE';
+  source: string;
+  isVerified: boolean;
+  isDemo: boolean;
+  purchaseUrl?: string | null;
+  lastUpdatedAt: string;
+}
+
+export interface MedicinePriceHistoryPoint {
+  recordedAt: string;
+  mrp: number | null;
+  sellingPrice: number | null;
+  packSize: number;
+  packUnit: string;
+  pricePerUnit: number | null;
+  source: string;
+  isVerified: boolean;
+  isDemo: boolean;
+}
+
+export interface MedicineEquivalenceEvaluation {
+  status: EquivalenceStatus;
+  reasons: string[];
+  warnings: string[];
+  normalizedSignature?: string;
+}
+
+export interface MedicinePriceOptimization {
+  comparableCount: number;
+  currency: string;
+  packUnit: string;
+  referencePackSize: number;
+  lowestUnitPrice: number | null;
+  highestUnitPrice: number | null;
+  lowestNormalizedPackPrice: number | null;
+  highestNormalizedPackPrice: number | null;
+  maxSavingsAmount: number | null;
+  maxSavingsPercent: number | null;
+  hasVerifiedPrices: boolean;
+  onlyDemoPrices: boolean;
+  note: string;
+}
+
+export interface MedicineComparisonAlternative {
+  product: MedicineProductSummary;
+  equivalenceStatus: EquivalenceStatus;
+  equivalenceReasons: string[];
+  perUnitPrice: number | null;
+  referencePerUnitPrice: number | null;
+  normalizedPackPrice: number | null;
+  potentialSavingsAmount: number | null;
+  potentialSavingsPercent: number | null;
+  assumption: string;
 }
 
 export interface MedicineComparisonResult {
   comparable: boolean;
   incompatibilityReasons: string[];
-  referenceProduct: MedicineProductSummary;
-  alternatives: Array<{
-    product: MedicineProductSummary;
-    perUnitPrice: number | null;
-    referencePerUnitPrice: number | null;
-    potentialSavingsAmount: number | null;
-    potentialSavingsPercent: number | null;
-    assumption: string;
+  rejectedCandidates?: Array<{
+    productId: string;
+    brandName: string;
+    genericName: string;
+    status: EquivalenceStatus;
+    reasons: string[];
   }>;
+  referenceProduct: MedicineProductSummary;
+  alternatives: MedicineComparisonAlternative[];
+  optimization?: MedicinePriceOptimization;
+  pharmacyPrices?: PharmacyPriceSummary[];
+  livePharmacyAvailable?: boolean;
   safetyWarnings: string[];
+  disclaimer: string;
+}
+
+export interface MedicineFacets {
+  categories: string[];
+  dosageForms: string[];
+  manufacturers: string[];
+  strengths: string[];
+  ingredients: string[];
+}
+
+// ============================================================================
+// Healthcare Cost Estimator (Quick, Custom & AI-Assisted)
+// ============================================================================
+export type EstimateMode = 'QUICK' | 'CUSTOM' | 'AI_ASSISTED';
+
+export type HealthcareEstimateStatus =
+  | 'VERIFIED_ESTIMATE'
+  | 'INDICATIVE_ESTIMATE'
+  | 'USER_PROVIDED_ESTIMATE'
+  | 'ILLUSTRATIVE_DEMO_ESTIMATE'
+  | 'INSUFFICIENT_PRICING_DATA';
+
+export interface HealthcareCostCategoryDef {
+  id: string;
+  label: string;
+  subcategories: string[];
+  requiresHospitalization: boolean;
+}
+
+export interface HealthcareEstimateItem {
+  id?: string;
+  name: string;
+  category: string;
+  quantity: number;
+  unit: string;
+  unitPrice: number;
+  total: number;
+  source: 'DATABASE' | 'HOSPITAL_SUBMITTED' | 'USER_PROVIDED' | 'DEMO_ILLUSTRATIVE';
+  notes?: string;
+}
+
+export interface HealthcareEstimateSummary {
+  id: string;
+  userId: string;
+  mode: EstimateMode;
+  serviceName: string;
+  category: string;
+  city: string;
+  hospitalId?: string | null;
+  hospitalName?: string | null;
+  hospitalType: string;
+  roomCategory: string;
+  duration?: number | null;
+  currency: string;
+  items: HealthcareEstimateItem[];
+  subtotal: number;
+  discount: number;
+  confirmedInsuranceCoverage: number;
+  netEstimatedCost: number;
+  outOfPocketEstimate: number;
+  minimumEstimate: number | null;
+  maximumEstimate: number | null;
+  estimateStatus: HealthcareEstimateStatus;
+  dataSources: DataProvenance[];
+  excludedExpenses: string[];
+  missingInformation: string[];
+  aiExplanation?: string | null;
+  disclaimer: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface QuickHealthcareEstimateResult {
+  available: boolean;
+  serviceName: string;
+  treatmentId?: string | null;
+  category: string;
+  city: string;
+  hospitalType: string;
+  hospitalId?: string | null;
+  hospitalName?: string | null;
+  roomCategory: string;
+  duration?: number | null;
+  currency: string;
+  estimateStatus: HealthcareEstimateStatus;
+  minimumCost: number | null;
+  maximumCost: number | null;
+  midpointCost: number | null;
+  costComponents: Array<{
+    name: string;
+    label: string;
+    minimumAmount: number;
+    maximumAmount: number;
+    source: string;
+    confidence: string;
+  }>;
+  excludedExpenses: string[];
+  sourceInformation: DataProvenance[];
+  lastUpdatedAt: string | null;
+  limitations: string[];
+  reason?: string;
+  disclaimer: string;
+}
+
+export interface AiHealthcareEstimateResult {
+  serviceName: string;
+  category: string;
+  city: string;
+  hospitalType: string;
+  roomCategory: string;
+  duration: number | null;
+  currency: string;
+  estimateStatus: HealthcareEstimateStatus;
+  costRange: {
+    minimum: number | null;
+    maximum: number | null;
+  };
+  costBreakdown: Array<{
+    category: string;
+    minimum: number;
+    maximum: number;
+    source: string;
+    confidence: string;
+  }>;
+  suggestedExpenseCategories: string[];
+  excludedExpenses: string[];
+  missingInformation: string[];
+  clarificationQuestion: string | null;
+  explanation: string;
+  sourceInformation: DataProvenance[];
+  aiProvider: string;
+  aiModel: string;
   disclaimer: string;
 }
 

@@ -1,4 +1,4 @@
-﻿import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowRight } from 'lucide-react';
 import type { SymptomNavigationResult } from '@medonly/shared-types';
@@ -40,7 +40,7 @@ export function SymptomNavigationPage() {
     <PatientLayout>
       <PageHeader
         title="Symptom-to-Specialty Guide"
-        subtitle="Structured navigation suggestions â€” never a medical diagnosis."
+        subtitle="Structured navigation suggestions — never a medical diagnosis."
       />
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>

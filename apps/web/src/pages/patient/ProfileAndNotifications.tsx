@@ -1,4 +1,4 @@
-﻿import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, CheckCheck } from 'lucide-react';
 import type { NotificationItem, SavedItemSummary } from '@medonly/shared-types';
@@ -68,16 +68,16 @@ export function ProfilePage() {
         </Card>
 
         <Card>
-          <h2 className="mb-4 text-sm font-semibold text-[#172B3A]">Saved Hospitals & Doctors</h2>
+          <h2 className="mb-4 text-sm font-semibold text-[#172B3A]">Saved Hospitals, Doctors & Medicines</h2>
           {(savedQuery.data?.items ?? []).length === 0 ? (
-            <EmptyState title="No saved items" description="Bookmark hospitals or doctors during discovery to keep them here." />
+            <EmptyState title="No saved items" description="Bookmark hospitals, doctors, or medicines during discovery to keep them here." />
           ) : (
             <ul className="divide-y divide-[#E4EBED] text-sm">
               {savedQuery.data!.items.map((s) => (
                 <li key={s.id} className="flex items-center justify-between py-2.5">
                   <div>
                     <p className="font-medium text-[#172B3A]">
-                      {s.hospital?.name || s.doctor?.fullName || 'Saved record'}
+                      {s.hospital?.name || s.doctor?.fullName || s.medicine?.brandName || 'Saved record'}
                     </p>
                     <p className="text-xs text-[#667780]">{s.itemType}</p>
                   </div>

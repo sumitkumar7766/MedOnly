@@ -11,7 +11,7 @@ export interface ISavedItem extends Document {
 const savedItemSchema = new Schema<ISavedItem>(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    itemType: { type: String, enum: ['HOSPITAL', 'DOCTOR'], required: true },
+    itemType: { type: String, enum: ['HOSPITAL', 'DOCTOR', 'MEDICINE'], required: true },
     itemId: { type: Schema.Types.ObjectId, required: true },
   },
   { timestamps: { createdAt: true, updatedAt: false } },

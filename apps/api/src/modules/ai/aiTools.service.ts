@@ -662,11 +662,19 @@ export async function executeApprovedTools(
           bundle.limitations.push('Reference medicine product not found.');
           break;
         }
+        const ingredientNames = (ref.activeIngredients ?? [])
+          .map((i) => i.name?.trim())
+          .filter(Boolean);
         const candidates = await MedicineProductModel.find({
           _id: { $ne: ref._id },
           isActive: true,
-          medicineId: ref.medicineId,
-        }).limit(10);
+          $or: [
+            { medicineId: ref.medicineId },
+            ...ingredientNames.map((n) => ({
+              'activeIngredients.name': new RegExp(`^${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'),
+            })),
+          ],
+        }).limit(20);
         const refPerUnit = ref.price !== null && ref.packSize > 0 ? ref.price / ref.packSize : null;
         for (const c of candidates) {
           const check = checkEquivalence(ref, c);

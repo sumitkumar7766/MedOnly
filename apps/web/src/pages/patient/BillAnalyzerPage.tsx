@@ -119,7 +119,7 @@ export function BillAnalyzerPage() {
             <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#CBD7DB] bg-[#F8FBFA] p-5 text-center hover:border-[#0AA58F]">
               <Upload className="h-6 w-6 text-[#0AA58F]" />
               <span className="mt-2 text-sm font-medium text-[#172B3A]">Upload PDF / Image</span>
-              <span className="mt-0.5 text-xs text-[#667780]">Max 10 MB â€¢ Private storage</span>
+              <span className="mt-0.5 text-xs text-[#667780]">Max 10 MB • Private storage</span>
               <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={handleFile} className="hidden" />
             </label>
             <p className="mt-3 text-center text-[11px] text-[#89969D]">
@@ -212,7 +212,7 @@ export function BillAnalyzerPage() {
                       <li key={item.id} className="flex items-center justify-between py-2">
                         <div>
                           <p className="font-medium text-[#172B3A]">{item.originalDescription}</p>
-                          <p className="text-[#667780]">{item.category} â€¢ Qty: {item.quantity ?? 'â€”'} â€¢ Unit: {formatINR(item.unitPrice)}</p>
+                          <p className="text-[#667780]">{item.category} • Qty: {item.quantity ?? '—'} • Unit: {formatINR(item.unitPrice)}</p>
                         </div>
                         <span className="font-semibold text-[#172B3A]">{formatINR(item.totalAmount)}</span>
                       </li>

@@ -18,9 +18,10 @@ import {
 import { doctorsRouter } from './modules/doctors/doctor.routes';
 import { savedItemsRouter } from './modules/saved/saved.routes';
 import { costsRouter } from './modules/costs/cost.routes';
+import { healthcareCostRouter } from './modules/costs/healthcareCost.routes';
 import { budgetsRouter } from './modules/budgets/budget.routes';
 import { billsRouter } from './modules/bills/bill.routes';
-import { medicinesRouter } from './modules/medicines/medicine.routes';
+import { medicinesRouter, savedMedicinesRouter } from './modules/medicines/medicine.routes';
 import { adminRouter } from './modules/admin/admin.routes';
 
 export function createApp() {
@@ -46,6 +47,14 @@ export function createApp() {
   app.use(cookieParser());
   app.use(express.json({ limit: '2mb' }));
   app.use(express.urlencoded({ extended: true }));
+  app.use((_req, res, next) => {
+    const origJson = res.json.bind(res);
+    res.json = (body: unknown) => {
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      return origJson(body);
+    };
+    next();
+  });
   app.use(generalLimiter);
 
   const healthHandler = (_req: Request, res: Response) => {
@@ -96,9 +105,11 @@ export function createApp() {
   app.use(`${env.API_PREFIX}/doctors`, doctorsRouter);
   app.use(`${env.API_PREFIX}/users/me/saved-items`, savedItemsRouter);
   app.use(`${env.API_PREFIX}`, costsRouter);
+  app.use(`${env.API_PREFIX}/healthcare-cost`, healthcareCostRouter);
   app.use(`${env.API_PREFIX}/budgets`, budgetsRouter);
   app.use(`${env.API_PREFIX}/bills`, billsRouter);
   app.use(`${env.API_PREFIX}/medicines`, medicinesRouter);
+  app.use(`${env.API_PREFIX}/patient/saved-medicines`, savedMedicinesRouter);
   app.use(`${env.API_PREFIX}/admin`, adminRouter);
 
   app.use(notFoundHandler);

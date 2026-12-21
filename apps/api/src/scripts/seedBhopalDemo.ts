@@ -10,6 +10,7 @@ import { TreatmentModel } from '../models/Treatment.model';
 import { TreatmentCostRecordModel } from '../models/TreatmentCostRecord.model';
 import { DiagnosticTestModel, DiagnosticCostRecordModel } from '../models/Diagnostic.model';
 import { MedicineProductModel } from '../models/Medicine.model';
+import { PharmacyPriceModel } from '../models/PharmacyPrice.model';
 import { DataSourceModel } from '../models/DataSource.model';
 import { MedicalBillModel, BillItemModel, BillFindingModel } from '../models/MedicalBill.model';
 import { BudgetModel } from '../models/Budget.model';
@@ -391,25 +392,62 @@ async function seed() {
   ];
 
   // Upsert 20 primary entries + 10 generic equivalent entries = 30 price listings across Bhopal demo pharmacies
+  const medicineCategories: Record<string, string> = {
+    Paracetamol: 'Pain & Fever',
+    Ibuprofen: 'Pain & Fever',
+    Azithromycin: 'Antibiotics',
+    Amoxicillin: 'Antibiotics',
+    Pantoprazole: 'Digestive Health',
+    Omeprazole: 'Digestive Health',
+    Metformin: 'Diabetes',
+    Glimepiride: 'Diabetes',
+    Amlodipine: 'Cardiac & BP',
+    Atorvastatin: 'Cardiac & BP',
+    Losartan: 'Cardiac & BP',
+    Telmisartan: 'Cardiac & BP',
+    Clopidogrel: 'Cardiac & BP',
+    Cetirizine: 'Allergy & Respiratory',
+    Montelukast: 'Allergy & Respiratory',
+    Fexofenadine: 'Allergy & Respiratory',
+    Cholecalciferol: 'Vitamins & Supplements',
+    'Ferrous Ascorbate': 'Vitamins & Supplements',
+    'Oral Rehydration Salts': 'Vitamins & Supplements',
+    Levothyroxine: 'Thyroid',
+  };
+
   for (let i = 0; i < medicineBases.length; i++) {
     const m = medicineBases[i];
     const ph = pharmacyDefs[i % pharmacyDefs.length];
-    await MedicineProductModel.findOneAndUpdate(
+    const category = medicineCategories[m.generic] ?? 'General Medicine';
+    const isNti = m.generic.toLowerCase() === 'levothyroxine';
+    const isCombo = m.ing.includes('+');
+    const now = new Date();
+    const primaryDoc = await MedicineProductModel.findOneAndUpdate(
       { medicineId: m.id, brandName: m.brand },
       {
         $set: {
+          name: m.brand,
           genericName: m.generic,
+          isGeneric: false,
+          category,
+          description: `${m.generic} ${m.str} ${m.unit} ${m.form} (Oral, IMMEDIATE release) — synthetic demonstration record.`,
           activeIngredients: [{ name: m.ing, strength: m.str, unit: m.unit }],
           dosageForm: m.form,
           route: 'Oral',
           releaseType: 'IMMEDIATE',
+          isCombination: isCombo,
+          narrowTherapeuticIndex: isNti,
           packSize: 10,
-          packUnit: m.form === 'Powder' ? 'sachet' : 'units',
+          packUnit: m.form === 'Powder' ? 'sachet' : m.form.toLowerCase(),
           manufacturer: 'MedOnly Demo Pharma Labs (Synthetic)',
+          regulatoryStatus: 'DEMO_ONLY',
           price: m.price,
           currency: 'INR',
           pharmacyProvider: `${ph.name} (Bhopal)`,
           inStock: null,
+          dataSource: `${ph.name} — Bhopal (DEMO)`,
+          isDemo: true,
+          lastUpdatedAt: now,
           provenance: demoProvenance(`${ph.name} — Bhopal`),
           isActive: true,
         },
@@ -417,26 +455,80 @@ async function seed() {
       { upsert: true, new: true },
     );
 
+    // Seed synthetic demo PharmacyPrice record (explicitly isDemo: true, isVerified: false)
+    await PharmacyPriceModel.findOneAndUpdate(
+      { medicineId: primaryDoc._id, pharmacyName: ph.name, packSize: 10 },
+      {
+        $set: {
+          mrp: m.price,
+          sellingPrice: m.price,
+          packSize: 10,
+          packUnit: m.form === 'Powder' ? 'sachet' : m.form.toLowerCase(),
+          currency: 'INR',
+          availability: 'UNAVAILABLE',
+          source: `${ph.name} — ILLUSTRATIVE DEMO`,
+          purchaseUrl: null,
+          isVerified: false,
+          isDemo: true,
+          isActive: true,
+          lastUpdatedAt: now,
+        },
+      },
+      { upsert: true, new: true },
+    );
+
     if (i < 10) {
       const altPh = pharmacyDefs[(i + 1) % pharmacyDefs.length];
-      await MedicineProductModel.findOneAndUpdate(
+      const genPrice = Math.max(8, Math.round(m.price * 0.45));
+      const genDoc = await MedicineProductModel.findOneAndUpdate(
         { medicineId: `${m.id}-GEN`, brandName: `${m.generic} Generic (Demo)` },
         {
           $set: {
+            name: `${m.generic} Generic (Demo)`,
             genericName: m.generic,
+            isGeneric: true,
+            category,
+            description: `Generic ${m.generic} ${m.str} ${m.unit} ${m.form} (Oral, IMMEDIATE release) — synthetic demonstration record.`,
             activeIngredients: [{ name: m.ing, strength: m.str, unit: m.unit }],
             dosageForm: m.form,
             route: 'Oral',
             releaseType: 'IMMEDIATE',
+            isCombination: isCombo,
+            narrowTherapeuticIndex: isNti,
             packSize: 10,
-            packUnit: m.form === 'Powder' ? 'sachet' : 'units',
+            packUnit: m.form === 'Powder' ? 'sachet' : m.form.toLowerCase(),
             manufacturer: 'JanDemo Generics Bhopal (Synthetic)',
-            price: Math.max(8, Math.round(m.price * 0.45)),
+            regulatoryStatus: 'DEMO_ONLY',
+            price: genPrice,
             currency: 'INR',
             pharmacyProvider: `${altPh.name} (Bhopal)`,
             inStock: null,
+            dataSource: `${altPh.name} — Bhopal (DEMO)`,
+            isDemo: true,
+            lastUpdatedAt: now,
             provenance: demoProvenance(`${altPh.name} — Bhopal`),
             isActive: true,
+          },
+        },
+        { upsert: true, new: true },
+      );
+
+      await PharmacyPriceModel.findOneAndUpdate(
+        { medicineId: genDoc._id, pharmacyName: altPh.name, packSize: 10 },
+        {
+          $set: {
+            mrp: m.price,
+            sellingPrice: genPrice,
+            packSize: 10,
+            packUnit: m.form === 'Powder' ? 'sachet' : m.form.toLowerCase(),
+            currency: 'INR',
+            availability: 'UNAVAILABLE',
+            source: `${altPh.name} — ILLUSTRATIVE DEMO`,
+            purchaseUrl: null,
+            isVerified: false,
+            isDemo: true,
+            isActive: true,
+            lastUpdatedAt: now,
           },
         },
         { upsert: true, new: true },
