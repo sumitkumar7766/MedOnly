@@ -11,6 +11,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@expo/vector-icons": "^15.1.1",
     "@medonly/design-tokens": "1.0.0",
     "@medonly/shared-types": "1.0.0",
     "expo": "^58.1.4",
@@ -22,7 +23,8 @@
     "react": "19.3.0",
     "react-native": "0.88.2",
     "react-native-safe-area-context": "~5.11.1",
-    "react-native-screens": "~4.31.0"
+    "react-native-screens": "~4.31.0",
+    "react-native-svg": "^15.16.2"
   },
   "devDependencies": {
     "@babel/core": "^7.26.0",

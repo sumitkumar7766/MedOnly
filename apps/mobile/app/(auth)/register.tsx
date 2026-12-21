@@ -1,10 +1,18 @@
 import { useState } from 'react';
-import { Alert, ScrollView, Text, TouchableOpacity } from 'react-native';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { colors } from '@medonly/design-tokens';
 import { useMobileAuth } from '../../context/AuthContext';
-import { MedButton, MedCard, MedInput } from '../../components/ui';
+import { AmbientBackdrop, MedButton, MedCard, MedInput, MedLogo, ScreenHeader, mColors } from '../../components/ui';
 
 export default function RegisterScreen() {
   const { register } = useMobileAuth();
@@ -16,6 +24,10 @@ export default function RegisterScreen() {
   const [loading, setLoading] = useState(false);
 
   const handleRegister = async () => {
+    if (!fullName.trim() || !email.trim() || password.length < 8) {
+      Alert.alert('Check details', 'Enter your name, valid email, and a strong password (8+ chars).');
+      return;
+    }
     setLoading(true);
     try {
       await register(fullName.trim(), email.trim(), password, phone.trim() || undefined);
@@ -28,24 +40,40 @@ export default function RegisterScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.pageBackground }}>
-      <ScrollView contentContainerStyle={{ padding: 20, justifyContent: 'center', flexGrow: 1 }}>
-        <Text style={{ fontSize: 24, fontWeight: '700', color: colors.mainText, marginBottom: 16 }}>
-          Create Patient Account
-        </Text>
-        <MedCard>
-          <MedInput label="Full Name" value={fullName} onChangeText={setFullName} />
-          <MedInput label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
-          <MedInput label="Phone (optional)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-          <MedInput label="Password" value={password} onChangeText={setPassword} secureTextEntry />
-          <MedButton title="Create Account" onPress={handleRegister} loading={loading} />
-        </MedCard>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Text style={{ textAlign: 'center', color: colors.primaryTeal, fontWeight: '600', marginTop: 8 }}>
-            Back to Sign In
-          </Text>
-        </TouchableOpacity>
-      </ScrollView>
+    <SafeAreaView style={s.safe}>
+      <AmbientBackdrop />
+      <ScreenHeader title="" />
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={s.container} keyboardShouldPersistTaps="handled">
+          <View style={{ marginBottom: 18 }}>
+            <MedLogo size="md" />
+            <Text style={s.title}>Create Account</Text>
+            <Text style={s.sub}>Start navigating care and lowering medical costs.</Text>
+          </View>
+
+          <MedCard style={{ padding: 20 }}>
+            <MedInput label="Full Name" icon="person-outline" value={fullName} onChangeText={setFullName} placeholder="Rahul Sharma" />
+            <MedInput label="Email" icon="mail-outline" value={email} onChangeText={setEmail} placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address" />
+            <MedInput label="Phone (optional)" icon="call-outline" value={phone} onChangeText={setPhone} placeholder="9876543210" keyboardType="phone-pad" />
+            <MedInput label="Password" icon="lock-closed-outline" value={password} onChangeText={setPassword} placeholder="Min 8 chars, A-z, 0-9" secureTextEntry />
+            <MedButton title="Get Started" icon="arrow-forward" onPress={handleRegister} loading={loading} style={{ marginTop: 6 }} />
+          </MedCard>
+
+          <TouchableOpacity onPress={() => router.push('/(auth)/login')} style={{ marginTop: 10 }}>
+            <Text style={s.link}>
+              Already registered? <Text style={{ color: mColors.emerald, fontWeight: '800' }}>Sign In</Text>
+            </Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
+
+const s = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: mColors.canvas },
+  container: { paddingHorizontal: 22, paddingTop: 8, paddingBottom: 32, flexGrow: 1, justifyContent: 'center' },
+  title: { fontSize: 28, fontWeight: '800', color: mColors.ink, marginTop: 16, letterSpacing: -0.4 },
+  sub: { fontSize: 14, color: mColors.secondary, marginTop: 5 },
+  link: { textAlign: 'center', fontSize: 14, color: mColors.secondary },
+});

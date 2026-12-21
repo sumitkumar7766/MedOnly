@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Image,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,332 +11,402 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { colors } from '@medonly/design-tokens';
+import { Ionicons } from '@expo/vector-icons';
+import type { BillSummary, BudgetSummary } from '@medonly/shared-types';
 import { useMobileAuth } from '../../context/AuthContext';
-import { EcgBars } from '../../components/ui';
+import { mobileApiRequest } from '../../services/api';
+import { AmbientBackdrop, formatINR, mColors } from '../../components/ui';
+
+function getGreeting(): string {
+  const hr = new Date().getHours();
+  if (hr < 12) return 'Good Morning,';
+  if (hr < 17) return 'Good Afternoon,';
+  return 'Good Evening,';
+}
+
+const QUICK_ACTIONS = [
+  {
+    label: 'Find\nHospitals',
+    icon: 'business-outline' as const,
+    bg: mColors.tealLight,
+    color: mColors.emerald,
+    route: '/(tabs)/discover',
+  },
+  {
+    label: 'Find\nDoctors',
+    icon: 'medkit-outline' as const,
+    bg: mColors.amberBg,
+    color: mColors.amber,
+    route: '/(tabs)/discover?tab=doctors',
+  },
+  {
+    label: 'Treatment\nCost',
+    icon: 'calculator-outline' as const,
+    bg: mColors.goldBg,
+    color: mColors.gold,
+    route: '/costs',
+  },
+  {
+    label: 'Bill\nAnalyzer',
+    icon: 'document-text-outline' as const,
+    bg: mColors.blueBg,
+    color: mColors.blue,
+    route: '/bills',
+  },
+  {
+    label: 'Medicine\nCompare',
+    icon: 'bandage-outline' as const,
+    bg: mColors.purpleBg,
+    color: mColors.purple,
+    route: '/medicines',
+  },
+  {
+    label: 'Budget\nPlanner',
+    icon: 'wallet-outline' as const,
+    bg: mColors.greenBg,
+    color: mColors.green,
+    route: '/budget',
+  },
+];
 
 export default function HomeTab() {
   const { user } = useMobileAuth();
   const router = useRouter();
-  const [prompt, setPrompt] = useState('');
+  const [search, setSearch] = useState('');
+  const [bills, setBills] = useState<BillSummary[]>([]);
+  const [budgets, setBudgets] = useState<BudgetSummary[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const loadRecent = async () => {
+    try {
+      const [billsRes, budgetsRes] = await Promise.all([
+        mobileApiRequest<{ items: BillSummary[] }>('/bills').catch(() => ({ items: [] })),
+        mobileApiRequest<{ items: BudgetSummary[] }>('/budgets').catch(() => ({ items: [] })),
+      ]);
+      setBills(billsRes.items);
+      setBudgets(budgetsRes.items);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadRecent();
+  }, []);
+
+  const firstName = user?.fullName?.split(' ')[0] || 'Guest';
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
-        {/* Header */}
-        <View style={styles.header}>
-          <View style={styles.profileRow}>
-            <Image
-              source={require('../../assets/images/user-avatar.jpg')}
-              style={styles.avatar}
-            />
-            <View>
-              <Text style={styles.greeting}>Good Morning,</Text>
-              <Text style={styles.name}>{user?.fullName || 'Olivia Reed'}</Text>
-            </View>
-          </View>
-          <TouchableOpacity style={styles.bellBtn} activeOpacity={0.8}>
-            <Text style={styles.bellIcon}>🔔</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Search / Ask AI Pill */}
-        <View style={styles.searchPill}>
-          <Text style={styles.sparkle}>✦</Text>
-          <TextInput
-            value={prompt}
-            onChangeText={setPrompt}
-            placeholder="Ask anything about your health"
-            placeholderTextColor={colors.secondaryText}
-            onSubmitEditing={() => router.push('/(tabs)/assistant')}
-            style={styles.searchInput}
+    <SafeAreaView style={s.safe} edges={['top']}>
+      <AmbientBackdrop />
+      <ScrollView
+        contentContainerStyle={s.container}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            tintColor={mColors.emerald}
+            onRefresh={() => {
+              setRefreshing(true);
+              void loadRecent();
+            }}
           />
+        }
+      >
+        {/* Header */}
+        <View style={s.header}>
           <TouchableOpacity
-            style={styles.micBtn}
-            onPress={() => router.push('/(tabs)/assistant')}
-            activeOpacity={0.85}
+            style={s.userRow}
+            onPress={() => router.push('/(tabs)/profile')}
+            activeOpacity={0.8}
           >
-            <Text style={styles.micIcon}>◉</Text>
+            <View style={s.avatar}>
+              <Text style={s.avatarText}>{firstName[0]?.toUpperCase() || 'M'}</Text>
+            </View>
+            <View>
+              <Text style={s.greeting}>{getGreeting()}</Text>
+              <Text style={s.name}>{user?.fullName || 'Welcome'}</Text>
+            </View>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={s.bellBtn}
+            onPress={() => router.push('/(tabs)/saved')}
+            activeOpacity={0.8}
+            accessibilityLabel="Saved items"
+          >
+            <Ionicons name="notifications-outline" size={21} color={mColors.ink} />
           </TouchableOpacity>
         </View>
 
-        {/* Today's Overview */}
-        <Text style={styles.sectionTitle}>Today&apos;s Overview</Text>
-        <View style={styles.overviewGrid}>
-          {/* Heart Rate Card */}
-          <View style={styles.heartCard}>
-            <View style={styles.cardHead}>
-              <View style={styles.heartBadge}>
-                <Text style={styles.heartGlyph}>♥</Text>
-              </View>
-              <View>
-                <Text style={styles.cardTitle}>Heart rate</Text>
-                <Text style={styles.cardSub}>Normal</Text>
-              </View>
-            </View>
-            <View style={styles.heartBody}>
-              <View style={styles.ecgBox}>
-                <EcgBars />
-              </View>
-              <View style={styles.bpmPill}>
-                <Text style={styles.bpmValue}>76</Text>
-                <Text style={styles.bpmUnit}>bpm</Text>
-              </View>
-            </View>
-          </View>
-
-          {/* Sleep Quality Card */}
-          <View style={styles.sleepCard}>
-            <View style={styles.cardHead}>
-              <View style={styles.moonBadge}>
-                <Text style={styles.moonGlyph}>☾</Text>
-              </View>
-              <View>
-                <Text style={styles.cardTitle}>Sleep Quality</Text>
-                <Text style={styles.cardSub}>Good</Text>
-              </View>
-            </View>
-            <Text style={styles.sleepValue}>7h 24m</Text>
-          </View>
+        {/* Search Pill */}
+        <View style={s.searchPill}>
+          <Ionicons name="search" size={18} color={mColors.muted} />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Search hospitals, doctors, treatments..."
+            placeholderTextColor={mColors.muted}
+            style={s.searchInput}
+            onSubmitEditing={() =>
+              router.push(`/(tabs)/discover?q=${encodeURIComponent(search.trim())}` as never)
+            }
+          />
         </View>
 
-        {/* Medications Reminder Banner */}
+        {/* Featured AI Health Assistant Card */}
         <TouchableOpacity
-          style={styles.medsCard}
+          style={s.aiCard}
           activeOpacity={0.9}
-          onPress={() => router.push('/(tabs)/care')}
+          onPress={() => router.push('/(tabs)/assistant')}
         >
+          <View style={{ flex: 1, paddingRight: 10 }}>
+            <Text style={s.aiTitle}>AI Health Assistant</Text>
+            <Text style={s.aiSub}>Get reliable healthcare guidance instantly</Text>
+            <View style={s.aiChip}>
+              <Text style={s.aiChipText}>Ask now</Text>
+              <Ionicons name="arrow-forward" size={13} color={mColors.emerald} />
+            </View>
+          </View>
           <Image
-            source={require('../../assets/images/med-pills.jpg')}
-            style={styles.medsBg}
+            source={require('../../assets/images/ai-bot.jpg')}
+            style={s.aiImg}
             resizeMode="cover"
           />
-          <View style={styles.medsContent}>
-            <View style={styles.medsHead}>
-              <View style={styles.pillBadge}>
-                <Text style={styles.pillGlyph}>💊</Text>
-              </View>
-              <Text style={styles.medsTitle}>Medications Reminder</Text>
-            </View>
-            <Text style={styles.medsSub}>Paracetamol – 10:00 AM</Text>
-          </View>
         </TouchableOpacity>
 
-        {/* Upcoming Appointment */}
-        <Text style={[styles.sectionTitle, { marginTop: 22 }]}>Upcoming Appointment</Text>
-        <View style={styles.apptCard}>
-          <View style={styles.apptLeft}>
-            <View>
-              <Text style={styles.apptSpec}>Cardiology</Text>
-              <Text style={styles.apptName}>Dr. Sarah Lee</Text>
-              <Text style={styles.apptTime}>◷ Tomorrow, 4:30 PM</Text>
-            </View>
-            <View style={styles.videoPill}>
-              <Text style={styles.videoPillText}>Video Consultation</Text>
-            </View>
-          </View>
-          <View style={styles.apptRight}>
-            <Image
-              source={require('../../assets/images/doctor-cardiology.jpg')}
-              style={styles.doctorImg}
-              resizeMode="contain"
-            />
+        {/* 3x2 Quick Action Grid */}
+        <View style={s.grid}>
+          {QUICK_ACTIONS.map((item) => (
             <TouchableOpacity
-              style={styles.arrowBtn}
-              onPress={() => router.push('/(tabs)/discover')}
-              activeOpacity={0.85}
+              key={item.label}
+              style={s.tile}
+              activeOpacity={0.82}
+              onPress={() => router.push(item.route as never)}
             >
-              <Text style={styles.arrowBtnText}>↗</Text>
+              <View style={[s.tileIcon, { backgroundColor: item.bg }]}>
+                <Ionicons name={item.icon} size={23} color={item.color} />
+              </View>
+              <Text style={s.tileLabel}>{item.label}</Text>
             </TouchableOpacity>
-          </View>
+          ))}
         </View>
+
+        {/* Recent Activity (Real API data) */}
+        <View style={s.sectionRow}>
+          <Text style={s.sectionTitle}>Recent Activity</Text>
+          <TouchableOpacity onPress={() => router.push('/budget')}>
+            <Text style={s.viewAll}>View All ›</Text>
+          </TouchableOpacity>
+        </View>
+
+        {bills.length === 0 && budgets.length === 0 ? (
+          <View style={s.emptyCard}>
+            <Ionicons name="sparkles-outline" size={20} color={mColors.teal} />
+            <View style={{ flex: 1 }}>
+              <Text style={s.activityTitle}>Ready when you are</Text>
+              <Text style={s.activitySub}>
+                Explore hospitals, estimate costs, or create a budget to see activity here.
+              </Text>
+            </View>
+          </View>
+        ) : (
+          <View style={{ gap: 10 }}>
+            {budgets.slice(0, 2).map((b) => (
+              <TouchableOpacity
+                key={b.id}
+                style={s.activityCard}
+                onPress={() => router.push('/budget')}
+                activeOpacity={0.82}
+              >
+                <View style={[s.activityIcon, { backgroundColor: mColors.greenBg }]}>
+                  <Ionicons name="wallet-outline" size={18} color={mColors.green} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.activityTitle}>{b.budgetName}</Text>
+                  <Text style={s.activitySub}>
+                    {formatINR(b.totalActualExpenses)} spent of {formatINR(b.plannedAmount)}
+                  </Text>
+                </View>
+                <Ionicons name="arrow-forward" size={16} color={mColors.muted} />
+              </TouchableOpacity>
+            ))}
+            {bills.slice(0, 2).map((bill) => (
+              <TouchableOpacity
+                key={bill.id}
+                style={s.activityCard}
+                onPress={() => router.push('/bills')}
+                activeOpacity={0.82}
+              >
+                <View style={[s.activityIcon, { backgroundColor: mColors.blueBg }]}>
+                  <Ionicons name="document-text-outline" size={18} color={mColors.blue} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.activityTitle} numberOfLines={1}>
+                    {bill.hospitalName || bill.originalFileName}
+                  </Text>
+                  <Text style={s.activitySub}>
+                    {bill.processingStatus.replace(/_/g, ' ')}
+                  </Text>
+                </View>
+                <Ionicons name="arrow-forward" size={16} color={mColors.muted} />
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#EFF3EE' },
-  container: { padding: 18, paddingBottom: 110 },
+const s = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: mColors.canvas },
+  container: { paddingHorizontal: 18, paddingTop: 10, paddingBottom: 112 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 18,
+    marginBottom: 16,
   },
-  profileRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  userRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatar: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: mColors.teal,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 2,
-    borderColor: colors.white,
+    borderColor: '#FFFFFF',
   },
-  greeting: { fontSize: 17, fontWeight: '700', color: colors.mainText },
-  name: { fontSize: 13, color: colors.secondaryText, marginTop: 1 },
+  avatarText: { color: '#FFFFFF', fontSize: 17, fontWeight: '800' },
+  greeting: { fontSize: 13, color: mColors.secondary, fontWeight: '500' },
+  name: { fontSize: 18, fontWeight: '800', color: mColors.ink },
   bellBtn: {
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: colors.white,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: mColors.border,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#1E2D20',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 3,
   },
-  bellIcon: { fontSize: 16 },
   searchPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.white,
+    gap: 10,
+    backgroundColor: '#FFFFFF',
     borderRadius: 999,
-    paddingLeft: 16,
-    paddingRight: 6,
-    paddingVertical: 6,
-    marginBottom: 22,
-    shadowColor: '#1E2D20',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 3,
+    borderWidth: 1,
+    borderColor: mColors.border,
+    paddingHorizontal: 16,
+    minHeight: 48,
+    marginBottom: 16,
+    shadowColor: '#0A7F64',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
   },
-  sparkle: { fontSize: 16, color: colors.primaryTeal, marginRight: 10 },
-  searchInput: { flex: 1, fontSize: 14, color: colors.mainText, paddingVertical: 8 },
-  micBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.obsidian,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  micIcon: { color: colors.white, fontSize: 16 },
-  sectionTitle: { fontSize: 16, fontWeight: '700', color: colors.mainText, marginBottom: 12 },
-  overviewGrid: { flexDirection: 'row', gap: 12 },
-  heartCard: {
-    flex: 1.15,
-    backgroundColor: colors.white,
-    borderRadius: 24,
-    padding: 14,
-    justifyContent: 'space-between',
-    shadowColor: '#1E2D20',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.08,
-    shadowRadius: 14,
-    elevation: 3,
-  },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  heartBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: colors.heartBg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heartGlyph: { color: colors.heartRed, fontSize: 15 },
-  moonBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: colors.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  moonGlyph: { color: colors.primaryTeal, fontSize: 16 },
-  cardTitle: { fontSize: 13, fontWeight: '700', color: colors.mainText },
-  cardSub: { fontSize: 11, color: colors.secondaryText },
-  heartBody: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 14 },
-  ecgBox: {
-    flex: 1,
-    backgroundColor: '#EFF3EE',
-    borderRadius: 14,
-    paddingVertical: 10,
-    paddingHorizontal: 4,
-  },
-  bpmPill: {
-    width: 48,
-    height: 56,
-    borderRadius: 14,
-    backgroundColor: colors.primaryTeal,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bpmValue: { fontSize: 17, fontWeight: '700', color: colors.white, lineHeight: 20 },
-  bpmUnit: { fontSize: 10, color: 'rgba(255,255,255,0.85)' },
-  sleepCard: {
-    flex: 0.85,
-    backgroundColor: '#D6E3D2',
-    borderRadius: 24,
-    padding: 14,
-    justifyContent: 'space-between',
-    shadowColor: '#1E2D20',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.08,
-    shadowRadius: 14,
-    elevation: 3,
-  },
-  sleepValue: { fontSize: 25, fontWeight: '700', color: colors.mainText, marginTop: 22 },
-  medsCard: {
-    marginTop: 12,
-    borderRadius: 24,
-    backgroundColor: colors.slatePillBg,
-    overflow: 'hidden',
-    minHeight: 88,
-    justifyContent: 'center',
-  },
-  medsBg: { position: 'absolute', right: 0, top: 0, bottom: 0, width: '75%', opacity: 0.9 },
-  medsContent: { padding: 16 },
-  medsHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  pillBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.92)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pillGlyph: { fontSize: 14 },
-  medsTitle: { fontSize: 14, fontWeight: '700', color: colors.mainText },
-  medsSub: { fontSize: 12, fontWeight: '600', color: '#3C4B5A', marginTop: 8 },
-  apptCard: {
+  searchInput: { flex: 1, fontSize: 14, color: mColors.ink },
+  aiCard: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    backgroundColor: colors.white,
-    borderRadius: 26,
+    alignItems: 'center',
+    backgroundColor: '#DFF7EF',
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: '#BEEBD9',
     padding: 16,
+    marginBottom: 18,
     overflow: 'hidden',
-    minHeight: 196,
-    shadowColor: '#1E2D20',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.1,
-    shadowRadius: 18,
-    elevation: 4,
   },
-  apptLeft: { flex: 1, justifyContent: 'space-between', paddingRight: 8 },
-  apptSpec: { fontSize: 12, color: colors.secondaryText, fontWeight: '600' },
-  apptName: { fontSize: 20, fontWeight: '700', color: colors.mainText, marginTop: 2 },
-  apptTime: { fontSize: 12, fontWeight: '600', color: '#3D4840', marginTop: 8 },
-  videoPill: {
+  aiTitle: { fontSize: 17, fontWeight: '800', color: mColors.ink },
+  aiSub: { fontSize: 12.5, color: '#395A52', marginTop: 4, lineHeight: 17 },
+  aiChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     alignSelf: 'flex-start',
-    backgroundColor: '#EFF3EE',
+    backgroundColor: '#FFFFFF',
     borderRadius: 999,
     paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingVertical: 6,
+    marginTop: 12,
   },
-  videoPillText: { fontSize: 11, fontWeight: '600', color: '#3D4840' },
-  apptRight: { width: 132, alignItems: 'flex-end', justifyContent: 'flex-end' },
-  doctorImg: { width: 132, height: 170, position: 'absolute', bottom: -16, right: -8 },
-  arrowBtn: {
+  aiChipText: { fontSize: 12, fontWeight: '700', color: mColors.emerald },
+  aiImg: { width: 88, height: 88, borderRadius: 20 },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginBottom: 22,
+  },
+  tile: {
+    width: '31%',
+    backgroundColor: 'rgba(255,255,255,0.94)',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: mColors.border,
+    paddingVertical: 14,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    shadowColor: '#0A7F64',
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
+  },
+  tileIcon: {
+    width: 46,
+    height: 46,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  tileLabel: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: mColors.ink,
+    textAlign: 'center',
+    lineHeight: 15,
+  },
+  sectionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  sectionTitle: { fontSize: 16, fontWeight: '800', color: mColors.ink },
+  viewAll: { fontSize: 13, fontWeight: '700', color: mColors.emerald },
+  activityCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: mColors.border,
+    padding: 13,
+  },
+  emptyCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: 'rgba(255,255,255,0.88)',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: mColors.border,
+    padding: 15,
+  },
+  activityIcon: {
     width: 40,
     height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.obsidian,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  arrowBtnText: { color: colors.white, fontSize: 18, fontWeight: '700' },
+  activityTitle: { fontSize: 14, fontWeight: '700', color: mColors.ink },
+  activitySub: { fontSize: 12, color: mColors.secondary, marginTop: 2 },
 });

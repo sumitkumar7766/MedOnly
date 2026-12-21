@@ -1,9 +1,17 @@
-import { Image, ScrollView, Text, View } from 'react-native';
+import React from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { colors } from '@medonly/design-tokens';
+import { Ionicons } from '@expo/vector-icons';
 import { useMobileAuth } from '../../context/AuthContext';
-import { MedButton, MedCard } from '../../components/ui';
+import { AmbientBackdrop, MedButton, MedCard, ScreenHeader, mColors } from '../../components/ui';
+
+const MENU = [
+  { label: 'Treatment Cost Estimator', icon: 'calculator-outline' as const, route: '/costs', bg: mColors.goldBg, color: mColors.gold },
+  { label: 'Medical Bill Analyzer', icon: 'document-text-outline' as const, route: '/bills', bg: mColors.blueBg, color: mColors.blue },
+  { label: 'Medicine Price Optimizer', icon: 'bandage-outline' as const, route: '/medicines', bg: mColors.purpleBg, color: mColors.purple },
+  { label: 'Healthcare Budget', icon: 'wallet-outline' as const, route: '/budget', bg: mColors.greenBg, color: mColors.green },
+];
 
 export default function ProfileTab() {
   const { user, logout } = useMobileAuth();
@@ -11,38 +19,86 @@ export default function ProfileTab() {
 
   const handleLogout = async () => {
     await logout();
-    router.replace('/(auth)/login');
+    router.replace('/(auth)/welcome');
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.pageBackground }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 110 }}>
-        <Text style={{ fontSize: 22, fontWeight: '700', color: colors.mainText, marginBottom: 16 }}>
-          Profile
-        </Text>
+    <SafeAreaView style={s.safe} edges={['top']}>
+      <AmbientBackdrop />
+      <ScreenHeader title="Profile" showBack={false} />
+      <ScrollView contentContainerStyle={s.container} showsVerticalScrollIndicator={false}>
         <MedCard>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <Image
-              source={require('../../assets/images/user-avatar.jpg')}
-              style={{ width: 58, height: 58, borderRadius: 29, borderWidth: 2, borderColor: colors.sageSoft }}
-            />
+            <View style={s.avatar}>
+              <Text style={s.avatarText}>
+                {(user?.fullName || 'M')[0]?.toUpperCase()}
+              </Text>
+            </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 18, fontWeight: '700', color: colors.mainText }}>
-                {user?.fullName || 'Patient'}
-              </Text>
-              <Text style={{ fontSize: 13, color: colors.secondaryText, marginTop: 2 }}>
-                {user?.email}
-              </Text>
-              <View style={{ alignSelf: 'flex-start', marginTop: 6, backgroundColor: colors.sageSoft, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 }}>
-                <Text style={{ fontSize: 11, fontWeight: '700', color: colors.primaryTealDark }}>
-                  Role: {user?.role || 'PATIENT'}
-                </Text>
+              <Text style={s.name}>{user?.fullName || 'Patient'}</Text>
+              <Text style={s.email}>{user?.email}</Text>
+              <View style={s.rolePill}>
+                <Text style={s.roleText}>{user?.role || 'PATIENT'}</Text>
               </View>
             </View>
           </View>
         </MedCard>
-        <MedButton title="Sign Out" variant="danger" onPress={() => void handleLogout()} />
+
+        <Text style={s.section}>Healthcare Tools</Text>
+        <MedCard style={{ paddingVertical: 6 }}>
+          {MENU.map((m, idx) => (
+            <TouchableOpacity
+              key={m.label}
+              style={[s.row, idx < MENU.length - 1 && s.rowBorder]}
+              onPress={() => router.push(m.route as never)}
+            >
+              <View style={[s.rowIcon, { backgroundColor: m.bg }]}>
+                <Ionicons name={m.icon} size={18} color={m.color} />
+              </View>
+              <Text style={s.rowLabel}>{m.label}</Text>
+              <Ionicons name="chevron-forward" size={18} color={mColors.muted} />
+            </TouchableOpacity>
+          ))}
+        </MedCard>
+
+        <MedButton
+          title="Sign Out"
+          variant="danger"
+          icon="log-out-outline"
+          onPress={() => void handleLogout()}
+          style={{ marginTop: 8 }}
+        />
       </ScrollView>
     </SafeAreaView>
   );
 }
+
+const s = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: mColors.canvas },
+  container: { paddingHorizontal: 16, paddingBottom: 112 },
+  avatar: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: mColors.teal,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { color: '#FFFFFF', fontSize: 24, fontWeight: '800' },
+  name: { fontSize: 18, fontWeight: '800', color: mColors.ink },
+  email: { fontSize: 13, color: mColors.secondary, marginTop: 2 },
+  rolePill: {
+    alignSelf: 'flex-start',
+    marginTop: 7,
+    backgroundColor: mColors.tealLight,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  roleText: { fontSize: 10.5, fontWeight: '700', color: mColors.emerald },
+  section: { fontSize: 13, fontWeight: '700', color: mColors.secondary, marginVertical: 10, marginLeft: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  rowBorder: { borderBottomWidth: 1, borderBottomColor: mColors.border },
+  rowIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  rowLabel: { flex: 1, fontSize: 14, fontWeight: '600', color: mColors.ink },
+});

@@ -1,304 +1,368 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
-  Image,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
-import { colors } from '@medonly/design-tokens';
-import type { HospitalSummary } from '@medonly/shared-types';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import type { DoctorSummary, HospitalSummary, SavedItemSummary } from '@medonly/shared-types';
 import { mobileApiRequest } from '../../services/api';
-import { MedButton, MedCard, MedInput } from '../../components/ui';
+import { AmbientBackdrop, ProvenancePill, ScreenHeader, formatINR, mColors } from '../../components/ui';
 
-const DAYS = [
-  { d: 'Mon', n: 13 },
-  { d: 'Tue', n: 14 },
-  { d: 'Wed', n: 15 },
-  { d: 'Thu', n: 16 },
-  { d: 'Fri', n: 17 },
-  { d: 'Sat', n: 18 },
-  { d: 'Sun', n: 19 },
-];
-
-const SLOTS = ['09:30 AM', '11:00 AM', '01:30 PM', '03:00 PM', '04:30 PM', '06:00 PM'];
+type FilterType = 'ALL' | 'GOVERNMENT' | 'PRIVATE';
 
 export default function DiscoverTab() {
   const router = useRouter();
-  const [selectedDay, setSelectedDay] = useState(15);
-  const [mode, setMode] = useState<'in_person' | 'video'>('in_person');
-  const [slot, setSlot] = useState('11:00 AM');
-  const [fav, setFav] = useState(false);
-
+  const params = useLocalSearchParams<{ q?: string; tab?: string; specialty?: string }>();
+  const [mode, setMode] = useState<'hospitals' | 'doctors'>(
+    params.tab === 'doctors' ? 'doctors' : 'hospitals',
+  );
   const [city, setCity] = useState('');
+  const [search, setSearch] = useState(params.q || params.specialty || '');
+  const [typeFilter, setTypeFilter] = useState<FilterType>('ALL');
   const [hospitals, setHospitals] = useState<HospitalSummary[]>([]);
+  const [doctors, setDoctors] = useState<DoctorSummary[]>([]);
+  const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const load = async () => {
+  const loadData = async () => {
     setLoading(true);
     try {
-      const qs = city.trim() ? `?city=${encodeURIComponent(city.trim())}` : '';
-      const data = await mobileApiRequest<{ items: HospitalSummary[] }>(`/hospitals${qs}`);
-      setHospitals(data.items);
+      const qs = new URLSearchParams();
+      if (search.trim()) qs.set('q', search.trim());
+      if (city.trim()) qs.set('city', city.trim());
+      if (mode === 'hospitals' && typeFilter !== 'ALL') qs.set('type', typeFilter);
+
+      const [listRes, savedRes] = await Promise.all([
+        mode === 'hospitals'
+          ? mobileApiRequest<{ items: HospitalSummary[] }>(`/hospitals?${qs.toString()}`)
+          : mobileApiRequest<{ items: DoctorSummary[] }>(`/doctors?${qs.toString()}`),
+        mobileApiRequest<{ items: SavedItemSummary[] }>('/users/me/saved-items').catch(() => ({
+          items: [],
+        })),
+      ]);
+
+      if (mode === 'hospitals') {
+        setHospitals(listRes.items as HospitalSummary[]);
+      } else {
+        setDoctors(listRes.items as DoctorSummary[]);
+      }
+      setSavedIds(new Set(savedRes.items.map((s) => s.itemId)));
     } catch {
-      // keep silent when offline
+      // keep honest empty state
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
   useEffect(() => {
-    void load();
-  }, []);
+    void loadData();
+  }, [mode, typeFilter]);
 
-  const handleBook = () => {
-    Alert.alert(
-      'Appointment Preview',
-      `Dr. Jonathan Miller • April ${selectedDay}, 2026 at ${slot} (${mode === 'in_person' ? 'In-Person' : 'Video Visit'}).`,
-    );
+  const toggleSave = async (itemType: 'HOSPITAL' | 'DOCTOR', itemId: string) => {
+    try {
+      if (savedIds.has(itemId)) {
+        const res = await mobileApiRequest<{ items: SavedItemSummary[] }>('/users/me/saved-items');
+        const found = res.items.find((s) => s.itemId === itemId);
+        if (found) {
+          await mobileApiRequest(`/users/me/saved-items/${found.id}`, { method: 'DELETE' });
+        }
+        setSavedIds((prev) => {
+          const next = new Set(prev);
+          next.delete(itemId);
+          return next;
+        });
+      } else {
+        await mobileApiRequest('/users/me/saved-items', {
+          method: 'POST',
+          body: JSON.stringify({ itemType, itemId }),
+        });
+        setSavedIds((prev) => new Set(prev).add(itemId));
+      }
+    } catch (err) {
+      Alert.alert('Unable to update saved item', err instanceof Error ? err.message : 'Try again.');
+    }
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
-        {/* Featured Doctor Booking Card matching Screen 3 */}
-        <View style={styles.heroWrap}>
-          <View style={styles.topBar}>
-            <TouchableOpacity style={styles.circleBtn} onPress={() => router.push('/(tabs)')}>
-              <Text style={styles.circleIcon}>←</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.circleBtn} onPress={() => setFav((v) => !v)}>
-              <Text style={[styles.circleIcon, fav && { color: colors.heartRed }]}>
-                {fav ? '♥' : '♡'}
-              </Text>
-            </TouchableOpacity>
-          </View>
+    <SafeAreaView style={s.safe} edges={['top']}>
+      <AmbientBackdrop />
+      <ScreenHeader
+        title={mode === 'hospitals' ? 'Find Hospitals' : 'Find Doctors'}
+        showBack={false}
+        right={
+          <TouchableOpacity
+            style={s.modeToggle}
+            onPress={() => setMode((m) => (m === 'hospitals' ? 'doctors' : 'hospitals'))}
+          >
+            <Text style={s.modeToggleText}>{mode === 'hospitals' ? 'Doctors' : 'Hospitals'}</Text>
+          </TouchableOpacity>
+        }
+      />
 
-          <View style={styles.heroSplit}>
-            <View style={styles.heroLeft}>
-              <Text style={styles.spec}>Dermatology</Text>
-              <Text style={styles.docName}>Dr. Jonathan{'\n'}Miller</Text>
-              <Text style={styles.fee}>
-                <Text style={styles.feeStrong}>$110 </Text>/session
-              </Text>
-              <View style={styles.ratingPill}>
-                <Text style={styles.ratingText}>4.7 ★</Text>
-              </View>
-              <View style={styles.expCard}>
-                <Text style={styles.expIcon}>⛨</Text>
-                <Text style={styles.expValue}>10+ yrs</Text>
-                <Text style={styles.expLabel}>Experience</Text>
-              </View>
-            </View>
-            <Image
-              source={require('../../assets/images/doctor-dermatology.jpg')}
-              style={styles.heroImg}
-              resizeMode="contain"
-            />
-          </View>
+      <ScrollView
+        contentContainerStyle={s.container}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            tintColor={mColors.emerald}
+            onRefresh={() => {
+              setRefreshing(true);
+              void loadData();
+            }}
+          />
+        }
+      >
+        {/* Location input */}
+        <View style={s.inputBar}>
+          <Ionicons name="location" size={18} color={mColors.emerald} />
+          <TextInput
+            value={city}
+            onChangeText={setCity}
+            placeholder="All cities (e.g., Indore, Delhi)"
+            placeholderTextColor={mColors.muted}
+            style={s.input}
+            onSubmitEditing={() => void loadData()}
+          />
         </View>
 
-        {/* Calendar Strip */}
-        <View style={styles.calendarWrap}>
-          <View style={styles.calHeader}>
-            <Text style={styles.month}>April 2026</Text>
-            <Text style={styles.chevrons}>‹   ›</Text>
-          </View>
-          <View style={styles.daysRow}>
-            {DAYS.map((item) => {
-              const active = selectedDay === item.n;
-              return (
-                <TouchableOpacity
-                  key={item.n}
-                  style={[styles.dayPill, active && styles.dayPillActive]}
-                  onPress={() => setSelectedDay(item.n)}
-                >
-                  <Text style={styles.dayLabel}>{item.d}</Text>
-                  <View style={[styles.dateCircle, active && styles.dateCircleActive]}>
-                    <Text style={styles.dateNum}>{item.n}</Text>
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </View>
-
-        {/* Consultation Type + Slots + Book CTA */}
-        <View style={styles.sheetBody}>
-          <Text style={styles.sheetTitle}>Consultation Type</Text>
-          <View style={styles.toggleRow}>
-            <TouchableOpacity
-              style={[styles.toggleBtn, mode === 'in_person' && styles.toggleBtnActive]}
-              onPress={() => setMode('in_person')}
-            >
-              <Text style={[styles.toggleText, mode === 'in_person' && styles.toggleTextActive]}>
-                In-Person
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.toggleBtn, mode === 'video' && styles.toggleBtnActive]}
-              onPress={() => setMode('video')}
-            >
-              <Text style={[styles.toggleText, mode === 'video' && styles.toggleTextActive]}>
-                Video Visit
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          <Text style={[styles.sheetTitle, { marginTop: 18 }]}>Time Slots</Text>
-          <View style={styles.slotGrid}>
-            {SLOTS.map((s) => {
-              const active = slot === s;
-              return (
-                <TouchableOpacity
-                  key={s}
-                  style={[styles.slotChip, active && styles.slotChipActive]}
-                  onPress={() => setSlot(s)}
-                >
-                  <Text style={[styles.slotText, active && styles.slotTextActive]}>{s}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          <TouchableOpacity style={styles.bookBtn} onPress={handleBook} activeOpacity={0.88}>
-            <Text style={styles.bookBtnText}>Book Appointment</Text>
+        {/* Search input */}
+        <View style={s.inputBar}>
+          <Ionicons name="search" size={18} color={mColors.muted} />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder={
+              mode === 'hospitals'
+                ? 'Search hospital by name or specialty...'
+                : 'Search doctor or specialty...'
+            }
+            placeholderTextColor={mColors.muted}
+            style={s.input}
+            onSubmitEditing={() => void loadData()}
+          />
+          <TouchableOpacity onPress={() => void loadData()}>
+            <Ionicons name="arrow-forward-circle" size={26} color={mColors.emerald} />
           </TouchableOpacity>
         </View>
 
-        {/* Live Hospital Directory */}
-        <View style={styles.directory}>
-          <Text style={styles.dirTitle}>Search Hospitals</Text>
-          <MedCard>
-            <MedInput label="Filter by City" value={city} onChangeText={setCity} placeholder="e.g., Indore" />
-            <MedButton title="Search Hospitals" onPress={() => void load()} loading={loading} />
-          </MedCard>
-          {hospitals.map((h) => (
-            <MedCard key={h.id}>
-              <Text style={{ fontSize: 15, fontWeight: '700', color: colors.mainText }}>{h.name}</Text>
-              <Text style={{ fontSize: 12, color: colors.secondaryText, marginTop: 2 }}>
-                {h.city}, {h.state} • {h.provenance?.verificationStatus}
+        {/* Filter Chips */}
+        {mode === 'hospitals' && (
+          <View style={s.chipRow}>
+            {(['ALL', 'GOVERNMENT', 'PRIVATE'] as FilterType[]).map((f) => {
+              const active = typeFilter === f;
+              return (
+                <TouchableOpacity
+                  key={f}
+                  style={[s.chip, active && s.chipActive]}
+                  onPress={() => setTypeFilter(f)}
+                >
+                  <Ionicons
+                    name={f === 'ALL' ? 'options' : 'business-outline'}
+                    size={13}
+                    color={active ? '#FFFFFF' : mColors.ink}
+                  />
+                  <Text style={[s.chipText, active && s.chipTextActive]}>
+                    {f === 'ALL' ? 'All' : f === 'GOVERNMENT' ? 'Government' : 'Private'}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
+
+        {loading ? (
+          <ActivityIndicator color={mColors.emerald} style={{ marginTop: 28 }} />
+        ) : mode === 'hospitals' ? (
+          hospitals.length === 0 ? (
+            <View style={s.empty}>
+              <Ionicons name="business-outline" size={30} color={mColors.teal} />
+              <Text style={s.emptyTitle}>No hospitals found</Text>
+              <Text style={s.emptySub}>
+                MedOnly never fabricates live listings. Try clearing city or filter criteria.
               </Text>
-              <Text style={{ fontSize: 12, color: colors.primaryTealDark, marginTop: 6, fontWeight: '600' }}>
-                {h.specialties.slice(0, 3).join(', ')}
-              </Text>
-            </MedCard>
-          ))}
-        </View>
+            </View>
+          ) : (
+            hospitals.map((h) => {
+              const isSaved = savedIds.has(h.id);
+              return (
+                <TouchableOpacity
+                  key={h.id}
+                  style={s.card}
+                  activeOpacity={0.86}
+                  onPress={() => router.push(`/hospitals/${h.id}` as never)}
+                >
+                  <View style={s.thumb}>
+                    <Ionicons name="business" size={26} color={mColors.emerald} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <View style={s.cardTop}>
+                      <Text style={s.cardTitle} numberOfLines={1}>
+                        {h.name}
+                      </Text>
+                      <TouchableOpacity onPress={() => void toggleSave('HOSPITAL', h.id)}>
+                        <Ionicons
+                          name={isSaved ? 'heart' : 'heart-outline'}
+                          size={20}
+                          color={isSaved ? mColors.pink : mColors.muted}
+                        />
+                      </TouchableOpacity>
+                    </View>
+                    <Text style={s.cardMeta}>
+                      {h.hospitalType.replace(/_/g, ' ')} • {h.city}
+                    </Text>
+                    <View style={s.metaRow}>
+                      <ProvenancePill status={h.provenance?.verificationStatus} />
+                      {h.emergencyAvailable && (
+                        <View style={s.emergBadge}>
+                          <Text style={s.emergText}>24×7 Emergency</Text>
+                        </View>
+                      )}
+                    </View>
+                  </View>
+                </TouchableOpacity>
+              );
+            })
+          )
+        ) : doctors.length === 0 ? (
+          <View style={s.empty}>
+            <Ionicons name="medkit-outline" size={30} color={mColors.teal} />
+            <Text style={s.emptyTitle}>No doctors found</Text>
+            <Text style={s.emptySub}>Try searching a different specialty or city.</Text>
+          </View>
+        ) : (
+          doctors.map((d) => {
+            const isSaved = savedIds.has(d.id);
+            return (
+              <View key={d.id} style={s.card}>
+                <View style={[s.thumb, { backgroundColor: mColors.amberBg }]}>
+                  <Ionicons name="person" size={26} color={mColors.amber} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <View style={s.cardTop}>
+                    <Text style={s.cardTitle} numberOfLines={1}>
+                      {d.fullName}
+                    </Text>
+                    <TouchableOpacity onPress={() => void toggleSave('DOCTOR', d.id)}>
+                      <Ionicons
+                        name={isSaved ? 'heart' : 'heart-outline'}
+                        size={20}
+                        color={isSaved ? mColors.pink : mColors.muted}
+                      />
+                    </TouchableOpacity>
+                  </View>
+                  <Text style={[s.cardMeta, { color: mColors.emerald, fontWeight: '700' }]}>
+                    {d.specialty}
+                  </Text>
+                  <Text style={s.cardMeta}>
+                    {d.city} • Fee: {formatINR(d.consultationFee)}
+                  </Text>
+                  <View style={s.metaRow}>
+                    <ProvenancePill status={d.provenance?.verificationStatus} />
+                  </View>
+                </View>
+              </View>
+            );
+          })
+        )}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#EFF3EE' },
-  container: { paddingBottom: 112 },
-  heroWrap: { paddingHorizontal: 18, paddingTop: 10 },
-  topBar: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
-  circleBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.white,
+const s = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: mColors.canvas },
+  container: { paddingHorizontal: 16, paddingBottom: 112 },
+  modeToggle: {
+    backgroundColor: mColors.tealLight,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  modeToggleText: { fontSize: 12, fontWeight: '700', color: mColors.emerald },
+  inputBar: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#1E2D20',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
+    gap: 10,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: mColors.border,
+    paddingHorizontal: 14,
+    minHeight: 46,
+    marginBottom: 10,
+  },
+  input: { flex: 1, fontSize: 14, color: mColors.ink },
+  chipRow: { flexDirection: 'row', gap: 8, marginBottom: 14, marginTop: 2 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 15,
+    paddingVertical: 9,
+    borderRadius: 999,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: mColors.border,
+  },
+  chipActive: { backgroundColor: mColors.emerald, borderColor: mColors.emerald },
+  chipText: { fontSize: 12.5, fontWeight: '700', color: mColors.ink },
+  chipTextActive: { color: '#FFFFFF' },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: mColors.border,
+    padding: 13,
+    marginBottom: 11,
+    shadowColor: '#0A7F64',
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
     elevation: 2,
   },
-  circleIcon: { fontSize: 18, color: colors.mainText },
-  heroSplit: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
-  heroLeft: { flex: 1, paddingBottom: 18, zIndex: 2 },
-  spec: { fontSize: 12, color: colors.secondaryText, fontWeight: '600' },
-  docName: { fontSize: 24, fontWeight: '700', color: colors.mainText, lineHeight: 28, marginTop: 2 },
-  fee: { fontSize: 13, color: colors.secondaryText, marginTop: 10 },
-  feeStrong: { fontSize: 16, fontWeight: '700', color: colors.mainText },
-  ratingPill: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.sageSoft,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    marginTop: 8,
-  },
-  ratingText: { fontSize: 12, fontWeight: '700', color: colors.mainText },
-  expCard: {
-    marginTop: 14,
-    backgroundColor: 'rgba(255,255,255,0.82)',
-    borderRadius: 20,
-    padding: 12,
-    width: 122,
-  },
-  expIcon: { fontSize: 16, color: colors.secondaryText },
-  expValue: { fontSize: 16, fontWeight: '700', color: colors.mainText, marginTop: 6 },
-  expLabel: { fontSize: 11, color: colors.secondaryText },
-  heroImg: { width: 175, height: 245, marginRight: -10 },
-  calendarWrap: {
-    backgroundColor: '#E5EDE3',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: 18,
-    paddingVertical: 16,
-  },
-  calHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 },
-  month: { fontSize: 14, fontWeight: '700', color: colors.mainText },
-  chevrons: { fontSize: 18, color: colors.mainText, fontWeight: '600' },
-  daysRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  dayPill: { alignItems: 'center', paddingVertical: 8, paddingHorizontal: 6, borderRadius: 999, gap: 6 },
-  dayPillActive: { backgroundColor: '#C4D6BF' },
-  dayLabel: { fontSize: 10, fontWeight: '600', color: colors.secondaryText },
-  dateCircle: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: 'rgba(255,255,255,0.75)',
+  thumb: {
+    width: 64,
+    height: 64,
+    borderRadius: 16,
+    backgroundColor: mColors.tealLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dateCircleActive: { backgroundColor: colors.white },
-  dateNum: { fontSize: 12, fontWeight: '700', color: colors.mainText },
-  sheetBody: { backgroundColor: colors.white, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 22 },
-  sheetTitle: { fontSize: 15, fontWeight: '700', color: colors.mainText },
-  toggleRow: { flexDirection: 'row', gap: 10, marginTop: 10 },
-  toggleBtn: {
-    flex: 1,
+  cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  cardTitle: { flex: 1, fontSize: 14.5, fontWeight: '800', color: mColors.ink },
+  cardMeta: { fontSize: 12, color: mColors.secondary, marginTop: 2 },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 7 },
+  emergBadge: {
+    backgroundColor: mColors.dangerBg,
     borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  emergText: { fontSize: 10, fontWeight: '700', color: mColors.danger },
+  empty: {
+    marginTop: 24,
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
     borderWidth: 1,
-    borderColor: '#E5EBE4',
-    backgroundColor: '#F5F7F4',
-    paddingVertical: 12,
-    alignItems: 'center',
+    borderColor: mColors.border,
+    padding: 28,
   },
-  toggleBtnActive: { borderColor: colors.secondaryTeal, backgroundColor: colors.sageSoft },
-  toggleText: { fontSize: 13, fontWeight: '600', color: colors.secondaryText },
-  toggleTextActive: { color: colors.mainText },
-  slotGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
-  slotChip: {
-    width: '31.5%',
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: '#E2E9E0',
-    backgroundColor: '#F4F7F3',
-    paddingVertical: 9,
-    alignItems: 'center',
-  },
-  slotChipActive: { backgroundColor: colors.primaryTeal, borderColor: colors.primaryTeal },
-  slotText: { fontSize: 11.5, fontWeight: '600', color: colors.mainText },
-  slotTextActive: { color: colors.white },
-  bookBtn: {
-    marginTop: 20,
-    backgroundColor: colors.obsidian,
-    borderRadius: 999,
-    paddingVertical: 16,
-    alignItems: 'center',
-  },
-  bookBtnText: { color: colors.white, fontSize: 15, fontWeight: '700' },
-  directory: { padding: 18 },
-  dirTitle: { fontSize: 16, fontWeight: '700', color: colors.mainText, marginBottom: 10 },
+  emptyTitle: { fontSize: 15, fontWeight: '700', color: mColors.ink, marginTop: 10 },
+  emptySub: { fontSize: 12.5, color: mColors.secondary, textAlign: 'center', marginTop: 4 },
 });

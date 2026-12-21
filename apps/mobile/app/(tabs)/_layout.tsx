@@ -1,40 +1,57 @@
 import { Tabs, useRouter } from 'expo-router';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { colors } from '@medonly/design-tokens';
+import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { mColors } from '../../components/ui';
 
-const TAB_ICONS: Record<string, string> = {
-  index: '⌂',
-  discover: '⌕',
-  care: '◫',
-  assistant: '✦',
-  profile: '⊕',
+type TabRouteName = 'index' | 'discover' | 'assistant' | 'saved' | 'profile';
+
+const TAB_CONFIG: Record<
+  TabRouteName,
+  {
+    label: string;
+    activeIcon: keyof typeof Ionicons.glyphMap;
+    inactiveIcon: keyof typeof Ionicons.glyphMap;
+  }
+> = {
+  index: { label: 'Home', activeIcon: 'home', inactiveIcon: 'home-outline' },
+  discover: { label: 'Explore', activeIcon: 'search', inactiveIcon: 'search-outline' },
+  assistant: { label: 'AI', activeIcon: 'sparkles', inactiveIcon: 'sparkles-outline' },
+  saved: { label: 'Saved', activeIcon: 'bookmark', inactiveIcon: 'bookmark-outline' },
+  profile: { label: 'Profile', activeIcon: 'person', inactiveIcon: 'person-outline' },
 };
 
-function FloatingPillTabBar({
+function MedOnlyTabBar({
   state,
-  navigation,
+  onNavigate,
 }: {
   state: { index: number; routes: Array<{ key: string; name: string }> };
-  navigation: { navigate: (name: string) => void };
+  onNavigate: (name: string) => void;
 }) {
+  const visible = state.routes.filter((r) => r.name in TAB_CONFIG);
   return (
-    <View style={tabStyles.outer}>
-      <View style={tabStyles.pill}>
-        {state.routes.map((route, idx) => {
-          const isFocused = state.index === idx;
-          const symbol = TAB_ICONS[route.name] || '•';
+    <View style={t.wrap}>
+      <View style={t.bar}>
+        {visible.map((route) => {
+          const idx = state.routes.findIndex((r) => r.key === route.key);
+          const focused = state.index === idx;
+          const cfg = TAB_CONFIG[route.name as TabRouteName];
           return (
             <TouchableOpacity
               key={route.key}
               accessibilityRole="button"
-              accessibilityState={isFocused ? { selected: true } : {}}
-              onPress={() => navigation.navigate(route.name)}
-              style={[tabStyles.iconBtn, isFocused && tabStyles.iconBtnActive]}
-              activeOpacity={0.85}
+              accessibilityState={focused ? { selected: true } : {}}
+              onPress={() => onNavigate(route.name)}
+              style={t.tab}
+              activeOpacity={0.75}
             >
-              <Text style={[tabStyles.iconText, isFocused && tabStyles.iconTextActive]}>
-                {symbol}
-              </Text>
+              <View style={[t.iconPill, focused && t.iconPillActive]}>
+                <Ionicons
+                  name={focused ? cfg.activeIcon : cfg.inactiveIcon}
+                  size={21}
+                  color={focused ? mColors.emerald : mColors.secondary}
+                />
+              </View>
+              <Text style={[t.label, focused && t.labelActive]}>{cfg.label}</Text>
             </TouchableOpacity>
           );
         })}
@@ -48,72 +65,69 @@ export default function TabsLayout() {
   return (
     <Tabs
       tabBar={(props) => (
-        <FloatingPillTabBar
+        <MedOnlyTabBar
           state={props.state}
-          navigation={{ navigate: (name: string) => router.navigate(`/(tabs)/${name === 'index' ? '' : name}` as never) }}
+          onNavigate={(name) =>
+            router.navigate(`/(tabs)/${name === 'index' ? '' : name}` as never)
+          }
         />
       )}
-      screenOptions={{
-        headerShown: false,
-      }}
+      screenOptions={{ headerShown: false }}
     >
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
-      <Tabs.Screen name="discover" options={{ title: 'Discover' }} />
-      <Tabs.Screen name="care" options={{ title: 'My Care' }} />
-      <Tabs.Screen name="assistant" options={{ title: 'AI Assistant' }} />
+      <Tabs.Screen name="discover" options={{ title: 'Explore' }} />
+      <Tabs.Screen name="assistant" options={{ title: 'AI' }} />
+      <Tabs.Screen name="saved" options={{ title: 'Saved' }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
+      {/* Keep legacy care route navigable without cluttering the 5-tab bar */}
+      <Tabs.Screen name="care" options={{ href: null }} />
     </Tabs>
   );
 }
 
-const tabStyles = StyleSheet.create({
-  outer: {
+const t = StyleSheet.create({
+  wrap: {
     position: 'absolute',
-    left: 20,
-    right: 20,
-    bottom: 18,
-    alignItems: 'center',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(255,255,255,0.96)',
+    borderTopWidth: 1,
+    borderTopColor: mColors.border,
+    paddingBottom: Platform.OS === 'ios' ? 22 : 10,
+    paddingTop: 8,
+    shadowColor: '#0A7F64',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 8,
   },
-  pill: {
+  bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: 'rgba(255,255,255,0.9)',
-    borderRadius: 999,
+    justifyContent: 'space-around',
     paddingHorizontal: 8,
-    paddingVertical: 7,
-    width: '100%',
-    maxWidth: 340,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.95)',
-    shadowColor: '#1E2D20',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.16,
-    shadowRadius: 24,
-    elevation: 10,
   },
-  iconBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  tab: {
+    flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 3,
   },
-  iconBtnActive: {
-    backgroundColor: colors.primaryTeal,
-    shadowColor: colors.sageDeep,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
-    elevation: 4,
+  iconPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: 999,
   },
-  iconText: {
-    fontSize: 20,
-    color: colors.mainText,
-    opacity: 0.78,
+  iconPillActive: {
+    backgroundColor: mColors.tealLight,
   },
-  iconTextActive: {
-    color: colors.white,
-    opacity: 1,
+  label: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: mColors.secondary,
+  },
+  labelActive: {
+    color: mColors.emerald,
+    fontWeight: '700',
   },
 });
