@@ -112,7 +112,7 @@ export async function generateLlmResponse(
       }
       if (!resp.ok) {
         lastError = mapUpstreamError(resp.status, cfg.provider.toUpperCase());
-        if ([404, 429, 500, 502, 503, 504].includes(resp.status)) {
+        if ([402, 404, 429, 500, 502, 503, 504].includes(resp.status)) {
           continue;
         }
         throw lastError;
@@ -253,7 +253,7 @@ export async function* streamOpenRouterResponse(
         const mapped = mapUpstreamError(resp.status, cfg.provider.toUpperCase());
         lastStatus = mapped.statusCode;
         lastMessage = mapped.message;
-        if ([404, 429, 500, 502, 503, 504].includes(resp.status)) {
+        if ([402, 404, 429, 500, 502, 503, 504].includes(resp.status)) {
           continue;
         }
         yield { type: 'error', status: lastStatus, message: lastMessage };

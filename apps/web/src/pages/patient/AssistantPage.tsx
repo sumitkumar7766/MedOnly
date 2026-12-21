@@ -46,6 +46,7 @@ import {
   GlassChatBubble,
   formatINR,
 } from '../../components/ui';
+import { MarkdownMessage } from '../../components/ui/MarkdownMessage';
 
 const PRIMARY_PROMPTS = [
   {
@@ -580,12 +581,19 @@ export function AssistantPage() {
                       </div>
                     )}
 
-                    <p className="whitespace-pre-wrap leading-relaxed">
-                      {m.content || (m.streaming ? 'Thinking...' : '')}
-                      {m.streaming && (
-                        <span className="ml-1 inline-block h-3.5 w-1.5 animate-pulse rounded-xs bg-[#0AA58F]" />
-                      )}
-                    </p>
+                    {m.content ? (
+                      <div className="relative">
+                        <MarkdownMessage content={m.content} invert={m.role === 'user'} />
+                        {m.streaming && (
+                          <span className="mt-1 inline-block h-3.5 w-1.5 animate-pulse rounded-xs bg-[#0AA58F]" />
+                        )}
+                      </div>
+                    ) : (
+                      <p className="flex items-center gap-1.5 text-[#667780]">
+                        Thinking...
+                        <span className="inline-block h-3.5 w-1.5 animate-pulse rounded-xs bg-[#0AA58F]" />
+                      </p>
+                    )}
 
                     {(m.suggestedSpecialties ?? []).length > 0 && (
                       <div className="mt-3 flex flex-wrap gap-1.5">
