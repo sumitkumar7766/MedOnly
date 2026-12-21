@@ -40,7 +40,7 @@ export function CostEstimatorPage() {
     queryFn: () => apiRequest<{ items: TreatmentSummary[] }>('/treatments'),
   });
   const [treatmentId, setTreatmentId] = useState('');
-  const [city, setCity] = useState('Indore');
+  const [city, setCity] = useState('Bhopal');
   const [roomCategory, setRoomCategory] = useState<RoomCategory>('PRIVATE_ROOM');
   const [result, setResult] = useState<CostEstimateResult | null>(null);
   const [error, setError] = useState('');
@@ -210,7 +210,7 @@ export function CompareHospitalsPage() {
         method: 'POST',
         body: JSON.stringify({
           treatmentId,
-          city: 'Indore',
+          city: 'Bhopal',
           roomCategory: 'PRIVATE_ROOM',
           hospitalIds: selectedIds,
         }),

@@ -53,7 +53,7 @@ const PRIMARY_PROMPTS = [
     icon: Building2,
     accent: 'bg-[#EAF3FF] text-[#285CA8]',
     label: 'Help me find an affordable hospital.',
-    prompt: 'Help me find an affordable hospital in Indore for orthopedic care.',
+    prompt: 'Help me find an affordable hospital in Bhopal for orthopedic care.',
   },
   {
     icon: Stethoscope,
@@ -65,7 +65,7 @@ const PRIMARY_PROMPTS = [
     icon: Calculator,
     accent: 'bg-[#F3EEFF] text-[#6448BA]',
     label: 'Estimate my treatment expenses.',
-    prompt: 'Estimate treatment expenses for cataract surgery in Indore.',
+    prompt: 'Estimate treatment expenses for cataract surgery in Bhopal.',
   },
   {
     icon: FileSearch,
@@ -76,7 +76,7 @@ const PRIMARY_PROMPTS = [
 ];
 
 const SECONDARY_PROMPTS = [
-  { label: 'Compare hospitals in my city.', prompt: 'Compare hospitals in Indore.' },
+  { label: 'Compare hospitals in my city.', prompt: 'Compare hospitals in Bhopal.' },
   { label: 'Compare medicine prices.', prompt: 'Compare medicine prices for Paracetamol 500mg.' },
   {
     label: 'Help me prepare for a hospital visit.',
@@ -385,7 +385,7 @@ export function AssistantPage() {
               <input
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                placeholder="City (optional, e.g. Indore)"
+                placeholder="City (default: Bhopal)"
                 className="min-w-0 flex-1 bg-transparent text-[#182B35] placeholder:text-[#899AA3] focus:outline-none"
               />
             </div>

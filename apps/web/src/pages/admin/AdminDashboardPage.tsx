@@ -18,6 +18,7 @@ import type { IntegrationStatusItem } from '@medonly/shared-types';
 import { apiRequest } from '../../services/api';
 import { AdminLayout } from '../../components/layout/Layouts';
 import {
+  Alert,
   Badge,
   Card,
   EmptyState,
@@ -68,6 +69,61 @@ interface TrendsData {
   patients: TrendPoint[];
   conversations: TrendPoint[];
   bills: TrendPoint[];
+}
+
+interface DistributionsData {
+  defaultLocation: string;
+  currency: string;
+  hospitalsByLocality: TrendPoint[];
+  doctorsBySpecialty: TrendPoint[];
+  billsByStatus: TrendPoint[];
+  verificationBreakdown: TrendPoint[];
+  pharmacyCount: number;
+  notificationsCount: number;
+}
+
+function HorizontalBarCard({
+  title,
+  subtitle,
+  points,
+  color,
+}: {
+  title: string;
+  subtitle: string;
+  points: TrendPoint[];
+  color: string;
+}) {
+  const max = Math.max(...points.map((p) => p.count), 1);
+  return (
+    <Card>
+      <div className="mb-3">
+        <h3 className="text-sm font-bold text-[#172B3A]">{title}</h3>
+        <p className="text-xs text-[#667780]">{subtitle}</p>
+      </div>
+      {points.length === 0 ? (
+        <p className="text-xs text-[#667780]">No database records yet.</p>
+      ) : (
+        <div className="space-y-2.5">
+          {points.slice(0, 8).map((p) => (
+            <div key={p._id} className="space-y-1 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate font-medium text-[#172B3A]">
+                  {(p._id || 'Unspecified').replace(/_/g, ' ')}
+                </span>
+                <span className="font-bold text-[#087B70] tabular-nums">{p.count}</span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-[#172B3A]/8">
+                <div
+                  className={`h-full rounded-full ${color}`}
+                  style={{ width: `${Math.max((p.count / max) * 100, 6)}%` }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
 }
 
 function MiniBarChart({
@@ -138,6 +194,11 @@ export function AdminDashboardPage() {
     queryFn: () => apiRequest<TrendsData>('/admin/analytics/trends?days=14'),
   });
 
+  const distributions = useQuery({
+    queryKey: ['admin-distributions'],
+    queryFn: () => apiRequest<DistributionsData>('/admin/analytics/distributions'),
+  });
+
   if (overview.isLoading) {
     return (
       <AdminLayout>
@@ -165,9 +226,9 @@ export function AdminDashboardPage() {
   return (
     <AdminLayout>
       <PageHeader
-        eyebrow="Administration"
+        eyebrow="Administration • Bhopal, Madhya Pradesh"
         title="Platform Overview & Health"
-        subtitle="Live MongoDB-derived KPIs, 14-day operational trends, provider integration health, and recent audit activity."
+        subtitle="Live MongoDB-derived KPIs, Bhopal locality analytics, 14-day trends, provider health, and audit activity."
         action={
           stats.unverifiedRecords > 0 ? (
             <Link
@@ -180,6 +241,12 @@ export function AdminDashboardPage() {
           ) : undefined
         }
       />
+
+      <div className="mb-5">
+        <Alert tone="warning" title="DEMO DATA — Bhopal, Madhya Pradesh (INR)">
+          Synthetic illustrative information. Not real healthcare provider or pricing information. All counts and charts below are aggregated live from MongoDB.
+        </Alert>
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
@@ -253,6 +320,35 @@ export function AdminDashboardPage() {
           barColor="bg-gradient-to-t from-[#7A5FD3] to-[#A68FF0]"
         />
       </div>
+
+      {distributions.data && (
+        <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <HorizontalBarCard
+            title="Bhopal Hospitals by Locality"
+            subtitle="Live directory distribution"
+            points={distributions.data.hospitalsByLocality}
+            color="bg-gradient-to-r from-[#087B70] to-[#0AA58F]"
+          />
+          <HorizontalBarCard
+            title="Doctors by Specialty"
+            subtitle="Live clinician distribution"
+            points={distributions.data.doctorsBySpecialty}
+            color="bg-gradient-to-r from-[#3B7BE3] to-[#6DA6FF]"
+          />
+          <HorizontalBarCard
+            title="Bill Analysis Status"
+            subtitle="OCR & review pipeline"
+            points={distributions.data.billsByStatus}
+            color="bg-gradient-to-r from-[#7A5FD3] to-[#A68FF0]"
+          />
+          <HorizontalBarCard
+            title="Verification Status"
+            subtitle={`${distributions.data.pharmacyCount} demo pharmacies • ${distributions.data.notificationsCount} notifications`}
+            points={distributions.data.verificationBreakdown}
+            color="bg-gradient-to-r from-[#E5993B] to-[#F2A34A]"
+          />
+        </div>
+      )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-5">
         <Card className="lg:col-span-3">

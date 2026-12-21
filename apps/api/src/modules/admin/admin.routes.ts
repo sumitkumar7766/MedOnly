@@ -278,6 +278,58 @@ router.get(
   },
 );
 
+router.get(
+  '/analytics/distributions',
+  requirePermission('analytics.view'),
+  async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const [
+        hospitalsByLocality,
+        doctorsBySpecialty,
+        billsByStatus,
+        verificationBreakdown,
+        pharmacyCount,
+        notificationsCount,
+      ] = await Promise.all([
+        HospitalModel.aggregate([
+          { $match: { isActive: true } },
+          { $group: { _id: { $ifNull: ['$locality', '$city'] }, count: { $sum: 1 } } },
+          { $sort: { count: -1, _id: 1 } },
+        ]),
+        DoctorModel.aggregate([
+          { $match: { isActive: true } },
+          { $group: { _id: '$specialty', count: { $sum: 1 } } },
+          { $sort: { count: -1, _id: 1 } },
+        ]),
+        MedicalBillModel.aggregate([
+          { $group: { _id: '$processingStatus', count: { $sum: 1 } } },
+          { $sort: { count: -1 } },
+        ]),
+        HospitalModel.aggregate([
+          { $match: { isActive: true } },
+          { $group: { _id: '$provenance.verificationStatus', count: { $sum: 1 } } },
+          { $sort: { count: -1 } },
+        ]),
+        DataSourceModel.countDocuments({ sourceType: 'PHARMACY_PRICE_FEED' }),
+        NotificationModel.countDocuments({}),
+      ]);
+
+      sendSuccess(res, 200, 'Analytics distributions retrieved.', {
+        defaultLocation: 'Bhopal, Madhya Pradesh, India',
+        currency: 'INR',
+        hospitalsByLocality,
+        doctorsBySpecialty,
+        billsByStatus,
+        verificationBreakdown,
+        pharmacyCount,
+        notificationsCount,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
 // ============================================================================
 // 2. PATIENT / USER MANAGEMENT (Phone Masked, No Private Medical Data)
 // ============================================================================
