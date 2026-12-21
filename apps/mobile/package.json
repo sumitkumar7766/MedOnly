@@ -16,6 +16,8 @@
     "@medonly/shared-types": "1.0.0",
     "expo": "^58.1.4",
     "expo-constants": "~58.0.16",
+    "expo-document-picker": "^58.0.5",
+    "expo-image-picker": "^58.0.10",
     "expo-linking": "~58.0.17",
     "expo-router": "~58.1.1",
     "expo-secure-store": "~58.0.4",
