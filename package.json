@@ -25,7 +25,8 @@
     "test:api": "npm run test --workspace=@medonly/api",
     "test:web": "npm run test --workspace=@medonly/web",
     "seed:admin": "npm run seed:admin --workspace=@medonly/api",
-    "seed:catalog": "npm run seed:catalog --workspace=@medonly/api"
+    "seed:catalog": "npm run seed:catalog --workspace=@medonly/api",
+    "postinstall": "if [ -d apps/mobile/node_modules/expo ] && [ ! -e node_modules/expo ]; then ln -sfn ../apps/mobile/node_modules/expo node_modules/expo; fi"
   },
   "engines": {
     "node": ">=20.0.0",

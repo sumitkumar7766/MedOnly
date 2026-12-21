@@ -8,11 +8,13 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "eas-build-post-install": "if [ -d ./node_modules/expo ] && [ ! -e ../../node_modules/expo ]; then ln -sfn ../apps/mobile/node_modules/expo ../../node_modules/expo; fi && cd ../.. && npm run build:packages"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",
     "@medonly/design-tokens": "1.0.0",
+    "@medonly/shared-i18n": "1.0.0",
     "@medonly/shared-types": "1.0.0",
     "expo": "^58.1.4",
     "expo-constants": "~58.0.16",

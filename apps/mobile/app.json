@@ -19,9 +19,23 @@
         "backgroundColor": "#0D9488"
       }
     },
-    "plugins": ["expo-router", "expo-secure-store"],
+    "plugins": [
+      "expo-router",
+      "expo-secure-store"
+    ],
     "experiments": {
       "typedRoutes": false
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "7213f915-c337-498a-81f3-307ba73806f5"
+      }
+    },
+    "owner": "sumit776693"
   }
 }
