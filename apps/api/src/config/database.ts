@@ -4,6 +4,7 @@ import { logger } from '../utils/logger';
 
 let isListenersAttached = false;
 let memoryServer: { getUri(): string; stop(): Promise<boolean> } | null = null;
+let connectionPromise: Promise<typeof mongoose> | null = null;
 
 function attachConnectionListeners(): void {
   if (isListenersAttached) return;
@@ -24,6 +25,18 @@ function attachConnectionListeners(): void {
 
 export async function connectDatabase(uriOverride?: string): Promise<void> {
   attachConnectionListeners();
+
+  // Reuse active connection across warm serverless invocations
+  if (!uriOverride && mongoose.connection.readyState === 1) {
+    return;
+  }
+
+  // Coalesce concurrent cold-start connection attempts
+  if (!uriOverride && connectionPromise) {
+    await connectionPromise;
+    return;
+  }
+
   const uri = uriOverride || env.MONGODB_URI;
 
   if (!uri) {
@@ -31,13 +44,16 @@ export async function connectDatabase(uriOverride?: string): Promise<void> {
   }
 
   try {
-    await mongoose.connect(uri, {
+    const p = mongoose.connect(uri, {
       dbName: uriOverride ? undefined : env.MONGODB_DB_NAME,
-      serverSelectionTimeoutMS: 5000,
-      maxPoolSize: 20,
+      serverSelectionTimeoutMS: 8000,
+      maxPoolSize: process.env.VERCEL === '1' ? 5 : 20,
     });
+    if (!uriOverride) connectionPromise = p;
+    await p;
     return;
   } catch (err) {
+    if (!uriOverride) connectionPromise = null;
     const isLocalRefused =
       env.isDev &&
       !uriOverride &&
@@ -74,6 +90,7 @@ export async function connectDatabase(uriOverride?: string): Promise<void> {
 }
 
 export async function disconnectDatabase(): Promise<void> {
+  connectionPromise = null;
   if (mongoose.connection.readyState !== 0) {
     await mongoose.disconnect();
   }

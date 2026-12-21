@@ -41,7 +41,10 @@ import type { HospitalMembershipRole } from '@medonly/shared-types';
 import mongoose from 'mongoose';
 
 const REFRESH_COOKIE_NAME = 'medonly_refresh';
-const PRIVATE_DOC_DIR = path.resolve(process.cwd(), './storage/private-hospital-docs');
+const PRIVATE_DOC_DIR =
+  process.env.VERCEL === '1'
+    ? '/tmp/medonly-private-hospital-docs'
+    : path.resolve(process.cwd(), './storage/private-hospital-docs');
 const MAX_DOC_BYTES = 10 * 1024 * 1024;
 const PIN_REGEX = /^[1-9][0-9]{5}$/;
 

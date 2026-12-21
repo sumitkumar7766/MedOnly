@@ -32,12 +32,15 @@ export function createApp() {
     cors({
       origin: (origin, callback) => {
         if (!origin) return callback(null, true);
-        if (env.corsOrigins.includes(origin) || env.isDev) {
+        const normalized = origin.replace(/\/+$/, '');
+        if (env.corsOrigins.includes(normalized) || env.isDev) {
           return callback(null, true);
         }
         return callback(new Error('Origin not permitted by CORS policy'));
       },
       credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'X-Client-Type'],
     }),
   );
   app.use(cookieParser());
@@ -68,6 +71,19 @@ export function createApp() {
   };
 
   app.get('/health', healthHandler);
+  app.get('/api/health', (_req: Request, res: Response) => {
+    const db = getDatabaseStatus();
+    res.status(200).json({
+      success: true,
+      service: 'MedOnly API',
+      environment: env.NODE_ENV,
+      database: { connected: db.connected, stateLabel: db.stateLabel },
+      ai: {
+        provider: env.llm.provider,
+        configured: env.llm.configured,
+      },
+    });
+  });
   app.get(`${env.API_PREFIX}/health`, healthHandler);
 
   app.use(`${env.API_PREFIX}/auth`, authRouter);

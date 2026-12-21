@@ -1304,7 +1304,10 @@ router.patch(
 // ============================================================================
 // 15. HOSPITAL ONBOARDING APPLICATIONS (Admin Verification Workflow)
 // ============================================================================
-const PRIVATE_HOSPITAL_DOC_DIR = path.resolve(process.cwd(), './storage/private-hospital-docs');
+const PRIVATE_HOSPITAL_DOC_DIR =
+  process.env.VERCEL === '1'
+    ? '/tmp/medonly-private-hospital-docs'
+    : path.resolve(process.cwd(), './storage/private-hospital-docs');
 
 router.get(
   '/hospital-applications',

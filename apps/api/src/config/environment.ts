@@ -169,7 +169,7 @@ export const env = {
   isTest: raw.NODE_ENV === 'test',
   isDev: raw.NODE_ENV === 'development',
   corsOrigins: raw.CORS_ORIGINS.split(',')
-    .map((s) => s.trim())
+    .map((s) => s.trim().replace(/\/+$/, ''))
     .filter(Boolean),
   jwtAccessSecret:
     raw.JWT_ACCESS_SECRET && raw.JWT_ACCESS_SECRET.length >= 16
@@ -184,7 +184,10 @@ export const env = {
   ocrConfigured:
     raw.OCR_PROVIDER.toLowerCase() !== 'none' &&
     (raw.OCR_PROVIDER.toLowerCase() === 'tesseract' || Boolean(raw.OCR_API_KEY.trim())),
-  billStorageLocalAbsDir: path.resolve(process.cwd(), raw.BILL_STORAGE_LOCAL_DIR),
+  billStorageLocalAbsDir:
+    process.env.VERCEL === '1' && !path.isAbsolute(raw.BILL_STORAGE_LOCAL_DIR)
+      ? path.resolve('/tmp', raw.BILL_STORAGE_LOCAL_DIR.replace(/^\.\//, ''))
+      : path.resolve(process.cwd(), raw.BILL_STORAGE_LOCAL_DIR),
   billMaxFileSizeBytes: Math.floor(raw.BILL_MAX_FILE_SIZE_MB * 1024 * 1024),
   get llm(): ReturnType<typeof resolveLlmConfig> {
     return resolveLlmConfig(this);
