@@ -15,7 +15,13 @@ import {
   MedicalBillModel,
 } from '../../models/MedicalBill.model';
 import { AppError, sendSuccess } from '../../utils/apiResponse';
-import { callAiService } from '../../utils/aiClient';
+import {
+  analyzeBillDeterministic,
+  classifyCharge,
+  normalizeDescription,
+} from './billIntelligence.service';
+import { generateLlmResponse } from '../ai/llm.service';
+import { sanitizeAiOutput } from '../ai/safety.service';
 import type { BillChargeCategory } from '@medonly/shared-types';
 
 const router = Router();
@@ -463,43 +469,28 @@ router.post('/:id/analyze', async (req: Request, res: Response, next: NextFuncti
     if (!bill) throw new AppError(404, 'Bill not found.');
 
     const items = await BillItemModel.find({ billId: bill._id });
-    let result = runDeterministicBillAnalysis(items, bill);
-
-    // Optional enrichment via FastAPI service if running
-    try {
-      const aiAnalysis = await callAiService<{
-        arithmeticValidation: typeof result.arithmeticValidation;
-        findings: typeof result.findings;
-      }>({
-        path: '/internal/v1/bills/analyze',
-        timeoutMs: 4000,
-        body: {
-          items: items.map((i) => ({
-            id: i._id.toString(),
-            originalDescription: i.originalDescription,
-            category: i.category,
-            quantity: i.quantity,
-            unitPrice: i.unitPrice,
-            totalAmount: i.totalAmount,
-            discount: i.discount,
-            tax: i.tax,
-            pageNumber: i.pageNumber,
-            extractionConfidence: i.extractionConfidence,
-          })),
-          printedSubtotal: bill.printedSubtotal,
-          printedTax: bill.printedTax,
-          printedDiscount: bill.printedDiscount,
-          printedTotal: bill.printedTotal,
-          amountPaid: bill.amountPaid,
-          printedOutstanding: bill.outstandingAmount,
-        },
-      });
-      if (aiAnalysis?.arithmeticValidation && Array.isArray(aiAnalysis?.findings)) {
-        result = aiAnalysis;
-      }
-    } catch {
-      // Fall back cleanly to identical deterministic local TS engine
-    }
+    const result = analyzeBillDeterministic(
+      items.map((i) => ({
+        id: i._id.toString(),
+        originalDescription: i.originalDescription,
+        category: i.category,
+        quantity: i.quantity,
+        unitPrice: i.unitPrice,
+        totalAmount: i.totalAmount,
+        discount: i.discount,
+        tax: i.tax,
+        pageNumber: i.pageNumber,
+        extractionConfidence: i.extractionConfidence,
+      })),
+      {
+        printedSubtotal: bill.printedSubtotal,
+        printedTax: bill.printedTax,
+        printedDiscount: bill.printedDiscount,
+        printedTotal: bill.printedTotal,
+        amountPaid: bill.amountPaid,
+        outstandingAmount: bill.outstandingAmount,
+      },
+    );
 
     await BillFindingModel.deleteMany({ billId: bill._id });
     const createdFindings = result.findings.length
@@ -519,6 +510,50 @@ router.post('/:id/analyze', async (req: Request, res: Response, next: NextFuncti
         id: f._id.toString(),
         billId: f.billId.toString(),
       })),
+      disclaimer: BILL_DISCLAIMER,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// 6b. Plain-language AI explanation for an uploaded bill (merged from ai-service /bills/explain)
+router.post('/:id/explain', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const bill = await MedicalBillModel.findOne({ _id: req.params.id, userId: req.user!.id });
+    if (!bill) throw new AppError(404, 'Bill not found.');
+
+    const [items, findings] = await Promise.all([
+      BillItemModel.find({ billId: bill._id }).limit(40).lean(),
+      BillFindingModel.find({ billId: bill._id }).limit(20).lean(),
+    ]);
+    if (items.length === 0) {
+      throw new AppError(400, 'No bill items recorded for explanation yet.');
+    }
+
+    const summaryLines = items.map(
+      (i) => `- ${i.originalDescription} (qty=${i.quantity ?? '-'}, total=${i.totalAmount ?? '-'}, category=${i.category})`,
+    );
+    const findingLines = findings.map(
+      (f) => `- [${f.severity}] ${f.description}: ${f.reason}`,
+    );
+    const prompt =
+      'Explain the following extracted hospital bill data in plain language for the patient. ' +
+      'Separate facts from items requiring verification, never declare fraud, and suggest ' +
+      'clear questions to ask the billing department.\n\n' +
+      `Hospital: ${bill.hospitalName || 'Unknown'}\n` +
+      `Arithmetic status: ${bill.arithmeticValidation?.status || 'INSUFFICIENT_DATA'}\n` +
+      `Items:\n${summaryLines.join('\n')}\n\n` +
+      `Flagged findings:\n${findingLines.length > 0 ? findingLines.join('\n') : 'None'}`;
+
+    const llmRes = await generateLlmResponse([{ role: 'user', content: prompt }]);
+    const { content: explanation } = sanitizeAiOutput(llmRes.content, 'NORMAL');
+    bill.aiExplanation = explanation;
+    await bill.save();
+
+    sendSuccess(res, 200, 'Bill explanation generated.', {
+      explanation,
+      model: llmRes.model,
       disclaimer: BILL_DISCLAIMER,
     });
   } catch (err) {

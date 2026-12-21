@@ -68,11 +68,22 @@ router.get('/dashboard', async (_req: Request, res: Response, next: NextFunction
         statusMessage: `State: ${dbStatus.stateLabel}`,
       },
       {
-        name: 'AI Service Gateway',
+        name: 'AI LLM Provider',
         category: 'LLM',
-        configured: Boolean(env.AI_SERVICE_URL),
-        provider: 'fastapi',
-        statusMessage: `Configured URL: ${env.AI_SERVICE_URL} (LLM provider checked at AI /health)`,
+        configured: env.llm.configured,
+        provider: env.llm.provider,
+        statusMessage: env.llm.configured
+          ? `Embedded in apps/api • Model: ${env.llm.model}`
+          : 'Not configured — set OPENROUTER_API_KEY in apps/api/.env',
+      },
+      {
+        name: 'OCR Document Provider',
+        category: 'OCR',
+        configured: env.ocrConfigured,
+        provider: env.OCR_PROVIDER,
+        statusMessage: env.ocrConfigured
+          ? `Configured adapter: ${env.OCR_PROVIDER}`
+          : 'Not configured (manual line-item entry active)',
       },
       {
         name: 'Bill File Storage',

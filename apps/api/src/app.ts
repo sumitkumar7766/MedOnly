@@ -43,11 +43,23 @@ export function createApp() {
 
   const healthHandler = (_req: Request, res: Response) => {
     const db = getDatabaseStatus();
+    const llm = env.llm;
     res.status(200).json({
       success: true,
-      message: 'MedOnly API is running',
+      message: 'MedOnly unified API is running',
       service: 'backend',
       database: db,
+      ai: {
+        provider: llm.provider,
+        configured: llm.configured,
+        model: llm.configured ? llm.model : null,
+        streamingSupported: llm.streamingSupported,
+        embedded: true,
+      },
+      ocr: {
+        provider: env.OCR_PROVIDER,
+        configured: env.ocrConfigured,
+      },
     });
   };
 

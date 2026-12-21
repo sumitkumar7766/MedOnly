@@ -13,16 +13,18 @@
     "dev:web": "npm run dev --workspace=@medonly/web",
     "dev:api": "npm run dev --workspace=@medonly/api",
     "dev:mobile": "npm run start --workspace=@medonly/mobile",
-    "dev:ai": "cd apps/ai-service && .venv/bin/uvicorn main:app --reload --host 0.0.0.0 --port 8000",
-    "build": "npm run build --workspace=@medonly/design-tokens && npm run build --workspace=@medonly/shared-types && npm run build --workspace=@medonly/api && npm run build --workspace=@medonly/web",
+    "start": "npm run start --workspace=@medonly/api",
+    "start:api": "npm run start --workspace=@medonly/api",
+    "build": "npm run build:packages && npm run build:api && npm run build:web",
     "build:packages": "npm run build --workspace=@medonly/design-tokens && npm run build --workspace=@medonly/shared-types",
     "build:web": "npm run build --workspace=@medonly/web",
-    "build:api": "npm run build --workspace=@medonly/api",
+    "build:api": "npm run build:packages && npm run build --workspace=@medonly/api",
+    "deploy:api": "npm run build:api && npm run start:api",
     "typecheck": "npm run build:packages && npm run typecheck --workspace=@medonly/api && npm run typecheck --workspace=@medonly/web && npm run typecheck --workspace=@medonly/mobile",
     "test:api": "npm run test --workspace=@medonly/api",
     "test:web": "npm run test --workspace=@medonly/web",
-    "test:ai": "cd apps/ai-service && .venv/bin/pytest -q",
-    "seed:admin": "npm run seed:admin --workspace=@medonly/api"
+    "seed:admin": "npm run seed:admin --workspace=@medonly/api",
+    "seed:catalog": "npm run seed:catalog --workspace=@medonly/api"
   },
   "engines": {
     "node": ">=20.0.0",

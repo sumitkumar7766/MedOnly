@@ -35,9 +35,29 @@ const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   EMAIL_FROM: z.string().default('no-reply@medonly.example'),
-  AI_SERVICE_URL: z.string().default('http://127.0.0.1:8000'),
-  AI_SERVICE_INTERNAL_SECRET: z.string().optional(),
-  AI_SERVICE_TIMEOUT_MS: z.coerce.number().int().positive().default(65000),
+
+  // Merged OpenRouter / LLM Configuration (runs directly inside apps/api)
+  OPENROUTER_API_KEY: z.string().default(''),
+  OPENROUTER_MODEL: z.string().default('google/gemini-2.0-flash-001'),
+  OPENROUTER_FALLBACK_MODEL: z.string().default('openai/gpt-4o-mini'),
+  OPENROUTER_BASE_URL: z.string().default('https://openrouter.ai/api/v1'),
+  OPENROUTER_TIMEOUT: z.coerce.number().positive().default(60),
+  OPENROUTER_SITE_URL: z.string().default('http://localhost:5173'),
+  OPENROUTER_APP_NAME: z.string().default('MedOnly AI Healthcare Guide'),
+
+  // Optional legacy/override LLM provider (openrouter | openai | openai_compatible | gemini | none)
+  LLM_PROVIDER: z.string().default('openrouter'),
+  LLM_API_KEY: z.string().default(''),
+  LLM_MODEL: z.string().default(''),
+  LLM_BASE_URL: z.string().default(''),
+  LLM_TIMEOUT_SECONDS: z.coerce.number().positive().default(60),
+
+  // OCR Provider Configuration (tesseract | google_document_ai | aws_textract | azure_doc_intel | none)
+  OCR_PROVIDER: z.string().default('none'),
+  OCR_API_KEY: z.string().default(''),
+  OCR_ENDPOINT: z.string().default(''),
+  OCR_TIMEOUT_SECONDS: z.coerce.number().positive().default(30),
+
   BILL_STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
   BILL_STORAGE_LOCAL_DIR: z.string().default('./storage/private-bills'),
   BILL_MAX_FILE_SIZE_MB: z.coerce.number().positive().max(25).default(10),
@@ -63,7 +83,6 @@ if (!parsed.success) {
 }
 
 const raw = parsed.data;
-
 const isProd = raw.NODE_ENV === 'production';
 
 if (isProd) {
@@ -74,15 +93,74 @@ if (isProd) {
   if (!raw.JWT_REFRESH_SECRET || raw.JWT_REFRESH_SECRET.length < 32) {
     missing.push('JWT_REFRESH_SECRET (>=32 chars)');
   }
-  if (!raw.AI_SERVICE_INTERNAL_SECRET || raw.AI_SERVICE_INTERNAL_SECRET.length < 24) {
-    missing.push('AI_SERVICE_INTERNAL_SECRET (>=24 chars)');
-  }
   if (!process.env.MONGODB_URI) {
     missing.push('MONGODB_URI');
   }
   if (missing.length > 0) {
     throw new Error(`Missing required production environment variables: ${missing.join(', ')}`);
   }
+}
+
+export function resolveLlmConfig(source: {
+  OPENROUTER_API_KEY: string;
+  OPENROUTER_MODEL: string;
+  OPENROUTER_FALLBACK_MODEL: string;
+  OPENROUTER_BASE_URL: string;
+  OPENROUTER_TIMEOUT: number;
+  LLM_PROVIDER: string;
+  LLM_API_KEY: string;
+  LLM_MODEL: string;
+  LLM_BASE_URL: string;
+  LLM_TIMEOUT_SECONDS: number;
+}) {
+  const declared = (source.LLM_PROVIDER || 'none').trim().toLowerCase();
+  const effectiveProvider =
+    declared === 'none'
+      ? 'none'
+      : source.OPENROUTER_API_KEY.trim() || declared === 'openrouter'
+        ? 'openrouter'
+        : declared;
+
+  const apiKey =
+    effectiveProvider === 'openrouter'
+      ? (source.OPENROUTER_API_KEY || source.LLM_API_KEY).trim()
+      : source.LLM_API_KEY.trim();
+
+  const model =
+    effectiveProvider === 'openrouter'
+      ? (source.OPENROUTER_MODEL || source.LLM_MODEL || 'google/gemini-2.0-flash-001').trim()
+      : source.LLM_MODEL.trim();
+
+  const fallbackModel =
+    effectiveProvider === 'openrouter' ? (source.OPENROUTER_FALLBACK_MODEL || '').trim() : '';
+
+  const baseUrl = (
+    effectiveProvider === 'openrouter'
+      ? source.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1'
+      : source.LLM_BASE_URL || 'https://api.openai.com/v1'
+  ).replace(/\/$/, '');
+
+  const timeoutMs =
+    Math.max(
+      1,
+      effectiveProvider === 'openrouter'
+        ? source.OPENROUTER_TIMEOUT || source.LLM_TIMEOUT_SECONDS || 60
+        : source.LLM_TIMEOUT_SECONDS || 60,
+    ) * 1000;
+
+  return {
+    provider: effectiveProvider,
+    apiKey,
+    model,
+    fallbackModel,
+    baseUrl,
+    timeoutMs,
+    configured: effectiveProvider !== 'none' && Boolean(apiKey),
+    streamingSupported:
+      effectiveProvider === 'openrouter' ||
+      effectiveProvider === 'openai' ||
+      effectiveProvider === 'openai_compatible',
+  };
 }
 
 export const env = {
@@ -101,10 +179,14 @@ export const env = {
     raw.JWT_REFRESH_SECRET && raw.JWT_REFRESH_SECRET.length >= 16
       ? raw.JWT_REFRESH_SECRET
       : 'dev-only-insecure-refresh-secret-change-in-env-32chars',
-  aiServiceInternalSecret:
-    raw.AI_SERVICE_INTERNAL_SECRET || 'dev-only-ai-internal-secret-change-in-env',
   cookieSecure: raw.COOKIE_SECURE ?? isProd,
   emailConfigured: Boolean(raw.SMTP_HOST && raw.SMTP_USER && raw.SMTP_PASS),
+  ocrConfigured:
+    raw.OCR_PROVIDER.toLowerCase() !== 'none' &&
+    (raw.OCR_PROVIDER.toLowerCase() === 'tesseract' || Boolean(raw.OCR_API_KEY.trim())),
   billStorageLocalAbsDir: path.resolve(process.cwd(), raw.BILL_STORAGE_LOCAL_DIR),
   billMaxFileSizeBytes: Math.floor(raw.BILL_MAX_FILE_SIZE_MB * 1024 * 1024),
+  get llm(): ReturnType<typeof resolveLlmConfig> {
+    return resolveLlmConfig(this);
+  },
 };
