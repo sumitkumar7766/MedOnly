@@ -26,6 +26,7 @@ export interface PaginatedData<T> {
 // Authentication & User Management
 // ============================================================================
 export type UserRole = 'PATIENT' | 'HOSPITAL_ADMIN' | 'HOSPITAL_STAFF' | 'ADMIN';
+export type PreferredLanguage = 'en' | 'hi' | 'bn' | 'mr' | 'ta';
 export type HospitalMembershipRole =
   | 'HOSPITAL_ADMIN'
   | 'HOSPITAL_MANAGER'
@@ -67,6 +68,7 @@ export interface PublicUser {
   isEmailVerified: boolean;
   isPhoneVerified: boolean;
   isActive: boolean;
+  preferredLanguage?: PreferredLanguage;
   notificationPreferences: NotificationPreferences;
   createdAt: string;
   updatedAt: string;

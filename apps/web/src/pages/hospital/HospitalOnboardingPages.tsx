@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { apiRequest, setAccessToken } from '../../services/api';
 import { MedOnlyLogo } from '../../components/layout/Layouts';
+import { LanguageSwitcher } from '../../components/ui/LanguageSwitcher';
 import {
   Alert,
   Badge,
@@ -53,6 +54,7 @@ export function HospitalShell({ children }: { children: React.ReactNode }) {
             <Badge tone="teal">Hospital Portal</Badge>
           </div>
           <div className="flex items-center gap-2 text-xs font-semibold">
+            <LanguageSwitcher compact />
             <Link to="/" className="hidden rounded-full px-3 py-1.5 text-[#6B7C85] hover:bg-white sm:inline-flex">
               Back to MedOnly
             </Link>

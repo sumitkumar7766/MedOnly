@@ -1,0 +1,143 @@
+{
+  "common": {
+    "appName": "MedOnly",
+    "tagline": "बेहतर स्वास्थ्य सेवा। समझदार निर्णय। कम खर्च।",
+    "language": "भाषा",
+    "chooseLanguage": "अपनी पसंदीदा भाषा चुनें",
+    "languageUpdated": "भाषा बदलकर {{language}} हो गई है।",
+    "save": "सहेजें",
+    "cancel": "रद्द करें",
+    "search": "खोजें",
+    "loading": "लोड हो रहा है...",
+    "close": "बंद करें",
+    "back": "पीछे",
+    "continue": "आगे बढ़ें",
+    "submit": "जमा करें",
+    "compare": "तुलना करें",
+    "details": "विवरण",
+    "directions": "दिशा-निर्देश",
+    "demoNotice": "डेमो डेटा — कृत्रिम उदाहरणात्मक जानकारी। यह वास्तविक अस्पताल या मूल्य जानकारी नहीं है।",
+    "notAvailable": "उपलब्ध नहीं",
+    "all": "सभी",
+    "verified": "सत्यापित",
+    "unverified": "असत्यापित",
+    "signIn": "साइन इन",
+    "signOut": "साइन आउट",
+    "getStarted": "शुरू करें",
+    "clearFilters": "फ़िल्टर साफ़ करें"
+  },
+  "nav": {
+    "overview": "सारांश",
+    "aiAssistant": "AI सहायक",
+    "symptomGuide": "लक्षण मार्गदर्शक",
+    "findHospitals": "अस्पताल खोजें",
+    "findDoctors": "डॉक्टर खोजें",
+    "costIntelligence": "लागत जानकारी",
+    "compareHospitals": "अस्पताल तुलना",
+    "diagnostics": "जांच और टेस्ट",
+    "billAnalyzer": "बिल विश्लेषक",
+    "medicineOptimizer": "दवा मूल्य तुलना",
+    "budgetPlanner": "बजट योजनाकार",
+    "notifications": "सूचनाएं",
+    "profileSaved": "प्रोफ़ाइल और सहेजे गए",
+    "hospitalPortal": "अस्पताल पोर्टल",
+    "adminConsole": "एडमिन कंसोल",
+    "features": "विशेषताएँ",
+    "howItWorks": "यह कैसे काम करता है",
+    "about": "हमारे बारे में",
+    "resources": "संसाधन"
+  },
+  "auth": {
+    "loginTitle": "MedOnly में साइन इन करें",
+    "registerTitle": "अपना रोगी खाता बनाएँ",
+    "email": "ईमेल",
+    "password": "पासवर्ड",
+    "confirmPassword": "पासवर्ड की पुष्टि करें",
+    "fullName": "पूरा नाम",
+    "phone": "मोबाइल नंबर",
+    "forgotPassword": "पासवर्ड भूल गए?",
+    "resetPassword": "पासवर्ड रीसेट करें",
+    "createAccount": "खाता बनाएँ"
+  },
+  "dashboard": {
+    "welcome": "वापस स्वागत है",
+    "recentActivity": "हालिया गतिविधि",
+    "savedHospitals": "सहेजे गए अस्पताल",
+    "savedDoctors": "सहेजे गए डॉक्टर",
+    "quickActions": "त्वरित कार्य"
+  },
+  "hospitals": {
+    "title": "अस्पताल खोजें और मानचित्र",
+    "subtitle": "इंटरैक्टिव मानचित्र या सूची पर भोपाल के अस्पताल देखें, 4 अस्पतालों की तुलना करें और पसंदीदा सहेजें।",
+    "useMyLocation": "मेरा स्थान उपयोग करें",
+    "locationDenied": "स्थान की अनुमति नहीं मिली। भोपाल के अस्पताल मैन्युअल रूप से खोजें।",
+    "straightLineDistance": "सीधी दूरी",
+    "map": "मानचित्र",
+    "list": "सूची",
+    "split": "विभाजित",
+    "government": "सरकारी",
+    "private": "निजी",
+    "emergency24x7": "24×7 आपातकालीन",
+    "noHospitals": "कोई मेल खाने वाला अस्पताल नहीं मिला"
+  },
+  "doctors": {
+    "title": "डॉक्टर खोजें",
+    "specialty": "विशेषज्ञता",
+    "consultationFee": "परामर्श शुल्क",
+    "experience": "अनुभव"
+  },
+  "aiAssistant": {
+    "title": "AI स्वास्थ्य सहायक",
+    "placeholder": "लक्षण, विशेषज्ञ, अस्पताल या लागत के बारे में पूछें...",
+    "emergencyWarning": "यदि यह चिकित्सीय आपात स्थिति है, तो तुरंत 108 / 112 पर कॉल करें।",
+    "disclaimer": "यह केवल सामान्य जानकारी है — कोई चिकित्सकीय निदान या प्रिस्क्रिप्शन नहीं।"
+  },
+  "cost": {
+    "title": "उपचार लागत अनुमानक",
+    "roomCategory": "कमरे की श्रेणी",
+    "estimatedRange": "अनुमानित सीमा",
+    "disclaimer": "ये अनुमान उदाहरणात्मक सीमाएँ हैं, अंतिम अस्पताल बिल की गारंटी नहीं।"
+  },
+  "bills": {
+    "title": "मेडिकल बिल विश्लेषक",
+    "upload": "मेडिकल बिल अपलोड करें",
+    "ocrStatus": "OCR स्थिति",
+    "downloadReport": "रिपोर्ट डाउनलोड करें"
+  },
+  "medicines": {
+    "title": "दवा मूल्य तुलना",
+    "generic": "जेनेरिक",
+    "brand": "ब्रांड",
+    "safetyNote": "अपने डॉक्टर या फार्मासिस्ट से सलाह लिए बिना निर्धारित दवा न बदलें।"
+  },
+  "budget": {
+    "title": "स्वास्थ्य बजट योजनाकार",
+    "planned": "नियोजित बजट",
+    "spent": "खर्च",
+    "remaining": "शेष"
+  },
+  "hospitalPortal": {
+    "title": "अस्पताल पोर्टल",
+    "register": "अस्पताल पंजीकृत करें",
+    "login": "अस्पताल लॉगिन",
+    "staff": "स्टाफ और भूमिकाएँ",
+    "verificationStatus": "सत्यापन स्थिति"
+  },
+  "admin": {
+    "title": "MedOnly प्रशासन",
+    "patients": "रोगी और उपयोगकर्ता",
+    "applications": "अस्पताल आवेदन",
+    "locations": "अस्पताल स्थान",
+    "auditLogs": "ऑडिट लॉग",
+    "settings": "प्लेटफ़ॉर्म सेटिंग्स"
+  },
+  "notifications": {
+    "title": "सूचनाएं",
+    "empty": "अभी कोई सूचना नहीं है।"
+  },
+  "validation": {
+    "required": "यह फ़ील्ड आवश्यक है।",
+    "invalidEmail": "सही ईमेल पता दर्ज करें।",
+    "invalidPin": "सही 6-अंकों का भारतीय पिन कोड दर्ज करें।"
+  }
+}

@@ -70,6 +70,7 @@ import {
   HospitalStaffPage,
 } from './pages/hospital/HospitalAuthAndPortalPages';
 import './styles/index.css';
+import './i18n';
 
 const queryClient = new QueryClient({
   defaultOptions: {

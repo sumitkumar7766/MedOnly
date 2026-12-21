@@ -36,7 +36,9 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useTranslation } from 'react-i18next';
 import { GlassDropdown } from '../ui';
+import { LanguageSwitcher } from '../ui/LanguageSwitcher';
 
 function initialsOf(name?: string) {
   if (!name) return 'MO';
@@ -62,6 +64,7 @@ export function MedOnlyLogo({ to = '/' }: { to?: string }) {
 
 export function PublicLayout({ children }: { children: ReactNode }) {
   const [mobileMenu, setMobileMenu] = useState(false);
+  const { t } = useTranslation();
 
   return (
     <div className="relative flex min-h-screen flex-col">
@@ -101,17 +104,18 @@ export function PublicLayout({ children }: { children: ReactNode }) {
             <a href="#about" className="rounded-full px-3 py-1.5 transition-colors hover:bg-white/75 hover:text-[#0AA58F]">About</a>
           </nav>
           <div className="hidden items-center gap-2 md:flex">
+            <LanguageSwitcher />
             <Link
               to="/login"
               className="rounded-full px-4 py-2 text-sm font-semibold text-[#172B3A] transition-colors hover:bg-white"
             >
-              Sign In
+              {t('common.signIn')}
             </Link>
             <Link
               to="/register"
               className="bg-teal-gradient rounded-full px-5 py-2 text-sm font-semibold text-white shadow-[0_8px_18px_-8px_rgba(10,165,143,0.65)] transition-all hover:brightness-105"
             >
-              Get Started
+              {t('common.getStarted')}
             </Link>
           </div>
           <button
@@ -220,6 +224,7 @@ export function PatientLayout({
   fullBleed?: boolean;
 }) {
   const { user, logout } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -349,10 +354,11 @@ export function PatientLayout({
                 {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
               </button>
               <span className="hidden text-xs font-medium text-[#667780] sm:inline">
-                Better Healthcare. Smarter Decisions. Lower Costs.
+                {t('common.tagline')}
               </span>
             </div>
             <div className="flex items-center gap-2">
+              <LanguageSwitcher compact />
               {user?.role === 'ADMIN' && (
                 <Link
                   to="/admin/dashboard"
@@ -464,6 +470,7 @@ const ADMIN_NAV_GROUPS = [
 
 export function AdminLayout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
@@ -565,14 +572,17 @@ export function AdminLayout({ children }: { children: ReactNode }) {
               >
                 <Menu className="h-5 w-5" />
               </button>
-              <span className="text-sm font-bold text-[#172B3A]">MedOnly Administration</span>
+              <span className="text-sm font-bold text-[#172B3A]">{t('admin.title')}</span>
             </div>
-            <Link
-              to="/patient/dashboard"
-              className="rounded-full bg-[#DDF8EE] px-3.5 py-1.5 text-xs font-semibold text-[#087B70] hover:bg-[#C9F2E2]"
-            >
-              Switch to Patient View
-            </Link>
+            <div className="flex items-center gap-2">
+              <LanguageSwitcher compact />
+              <Link
+                to="/patient/dashboard"
+                className="rounded-full bg-[#DDF8EE] px-3.5 py-1.5 text-xs font-semibold text-[#087B70] hover:bg-[#C9F2E2]"
+              >
+                Switch to Patient View
+              </Link>
+            </div>
           </div>
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>

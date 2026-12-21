@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { PublicUser, UserRole } from '@medonly/shared-types';
 import { apiRequest, refreshAccessToken, setAccessToken } from '../services/api';
+import i18n from '../i18n';
 
 interface AuthContextValue {
   user: PublicUser | null;
@@ -65,6 +66,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     setAccessToken(data.accessToken);
     setUser(data.user);
+    if (data.user.preferredLanguage) {
+      void i18n.changeLanguage(data.user.preferredLanguage);
+    }
     return data.user;
   }, []);
 

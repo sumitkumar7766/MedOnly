@@ -27,6 +27,7 @@ export interface IUser extends Document {
   isEmailVerified: boolean;
   isPhoneVerified: boolean;
   isActive: boolean;
+  preferredLanguage?: 'en' | 'hi' | 'bn' | 'mr' | 'ta';
   failedLoginAttempts?: number;
   lockUntil?: Date | null;
   notificationPreferences: NotificationPreferences;
@@ -89,6 +90,11 @@ const userSchema = new Schema<IUser>(
     isEmailVerified: { type: Boolean, default: false },
     isPhoneVerified: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true, index: true },
+    preferredLanguage: {
+      type: String,
+      enum: ['en', 'hi', 'bn', 'mr', 'ta'],
+      default: 'en',
+    },
     notificationPreferences: { type: notificationPreferencesSchema, default: () => ({}) },
   },
   { timestamps: true },
@@ -111,6 +117,7 @@ userSchema.methods.toPublicUser = function toPublicUser(this: IUser): PublicUser
     isEmailVerified: this.isEmailVerified,
     isPhoneVerified: this.isPhoneVerified,
     isActive: this.isActive,
+    preferredLanguage: this.preferredLanguage || 'en',
     notificationPreferences: this.notificationPreferences,
     createdAt: this.createdAt.toISOString(),
     updatedAt: this.updatedAt.toISOString(),

@@ -15,9 +15,15 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import type { DoctorSummary, HospitalSummary, SavedItemSummary } from '@medonly/shared-types';
 import { mobileApiRequest } from '../../services/api';
+import { MobileHospitalMap } from '../../components/MobileHospitalMap';
 import { AmbientBackdrop, ProvenancePill, ScreenHeader, formatINR, mColors } from '../../components/ui';
 
 type FilterType = 'ALL' | 'GOVERNMENT' | 'PRIVATE';
+type MobileHospitalItem = HospitalSummary & {
+  latitude?: number | null;
+  longitude?: number | null;
+  geolocationMetadata?: { source?: string; verified?: boolean } | null;
+};
 
 export default function DiscoverTab() {
   const router = useRouter();
@@ -25,12 +31,15 @@ export default function DiscoverTab() {
   const [mode, setMode] = useState<'hospitals' | 'doctors'>(
     params.tab === 'doctors' ? 'doctors' : 'hospitals',
   );
-  const [city, setCity] = useState('');
+  const [viewMode, setViewMode] = useState<'map' | 'list'>('map');
+  const [city, setCity] = useState('Bhopal');
   const [search, setSearch] = useState(params.q || params.specialty || '');
   const [typeFilter, setTypeFilter] = useState<FilterType>('ALL');
-  const [hospitals, setHospitals] = useState<HospitalSummary[]>([]);
+  const [hospitals, setHospitals] = useState<MobileHospitalItem[]>([]);
   const [doctors, setDoctors] = useState<DoctorSummary[]>([]);
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -44,7 +53,7 @@ export default function DiscoverTab() {
 
       const [listRes, savedRes] = await Promise.all([
         mode === 'hospitals'
-          ? mobileApiRequest<{ items: HospitalSummary[] }>(`/hospitals?${qs.toString()}`)
+          ? mobileApiRequest<{ items: MobileHospitalItem[] }>(`/hospitals?${qs.toString()}`)
           : mobileApiRequest<{ items: DoctorSummary[] }>(`/doctors?${qs.toString()}`),
         mobileApiRequest<{ items: SavedItemSummary[] }>('/users/me/saved-items').catch(() => ({
           items: [],
@@ -52,7 +61,7 @@ export default function DiscoverTab() {
       ]);
 
       if (mode === 'hospitals') {
-        setHospitals(listRes.items as HospitalSummary[]);
+        setHospitals(listRes.items as MobileHospitalItem[]);
       } else {
         setDoctors(listRes.items as DoctorSummary[]);
       }
@@ -94,6 +103,14 @@ export default function DiscoverTab() {
     }
   };
 
+  const toggleCompare = (id: string) => {
+    setCompareIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : prev.length < 4 ? [...prev, id] : prev,
+    );
+  };
+
+  const selectedHospital = selectedId ? hospitals.find((h) => h.id === selectedId) : null;
+
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
       <AmbientBackdrop />
@@ -101,12 +118,24 @@ export default function DiscoverTab() {
         title={mode === 'hospitals' ? 'Find Hospitals' : 'Find Doctors'}
         showBack={false}
         right={
-          <TouchableOpacity
-            style={s.modeToggle}
-            onPress={() => setMode((m) => (m === 'hospitals' ? 'doctors' : 'hospitals'))}
-          >
-            <Text style={s.modeToggleText}>{mode === 'hospitals' ? 'Doctors' : 'Hospitals'}</Text>
-          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {mode === 'hospitals' && (
+              <TouchableOpacity
+                style={[s.modeToggle, { backgroundColor: viewMode === 'map' ? mColors.emerald : mColors.tealLight }]}
+                onPress={() => setViewMode((v) => (v === 'map' ? 'list' : 'map'))}
+              >
+                <Text style={[s.modeToggleText, { color: viewMode === 'map' ? '#FFF' : mColors.emerald }]}>
+                  {viewMode === 'map' ? 'List' : 'Map'}
+                </Text>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity
+              style={s.modeToggle}
+              onPress={() => setMode((m) => (m === 'hospitals' ? 'doctors' : 'hospitals'))}
+            >
+              <Text style={s.modeToggleText}>{mode === 'hospitals' ? 'Doctors' : 'Hospitals'}</Text>
+            </TouchableOpacity>
+          </View>
         }
       />
 
@@ -124,13 +153,20 @@ export default function DiscoverTab() {
           />
         }
       >
+        <View style={s.demoBanner}>
+          <Ionicons name="information-circle" size={14} color="#9A6012" />
+          <Text style={s.demoBannerText}>
+            DEMO DATA — Bhopal approximate coordinates. Not verified real locations.
+          </Text>
+        </View>
+
         {/* Location input */}
         <View style={s.inputBar}>
           <Ionicons name="location" size={18} color={mColors.emerald} />
           <TextInput
             value={city}
             onChangeText={setCity}
-            placeholder="All cities (e.g., Indore, Delhi)"
+            placeholder="City (default: Bhopal)"
             placeholderTextColor={mColors.muted}
             style={s.input}
             onSubmitEditing={() => void loadData()}
@@ -182,6 +218,54 @@ export default function DiscoverTab() {
           </View>
         )}
 
+        {/* Interactive OpenStreetMap View */}
+        {mode === 'hospitals' && viewMode === 'map' && hospitals.length > 0 && (
+          <View>
+            <MobileHospitalMap
+              hospitals={hospitals.map((h) => ({
+                id: h.id,
+                name: h.name,
+                locality: h.locality,
+                city: h.city,
+                latitude: typeof h.latitude === 'number' ? h.latitude : h.location?.coordinates?.[1] ?? null,
+                longitude: typeof h.longitude === 'number' ? h.longitude : h.location?.coordinates?.[0] ?? null,
+                hospitalType: h.hospitalType,
+                distanceKm: h.distanceKm,
+                isDemo: h.geolocationMetadata?.source === 'SYNTHETIC_DEMO',
+                verified: h.geolocationMetadata?.verified,
+              }))}
+              selectedId={selectedId}
+              height={280}
+              onSelect={(id) => setSelectedId(id)}
+            />
+            {selectedHospital && (
+              <TouchableOpacity
+                style={s.selectedPreview}
+                onPress={() => router.push(`/hospitals/${selectedHospital.id}` as never)}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={s.previewTitle} numberOfLines={1}>{selectedHospital.name}</Text>
+                  <Text style={s.previewSub}>{selectedHospital.locality}, {selectedHospital.city}</Text>
+                </View>
+                <Text style={s.previewAction}>Details →</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
+
+        {compareIds.length > 0 && mode === 'hospitals' && (
+          <View style={s.compareBar}>
+            <Text style={s.compareBarText}>{compareIds.length} selected (max 4)</Text>
+            <TouchableOpacity
+              disabled={compareIds.length < 2}
+              style={[s.compareBtn, compareIds.length < 2 && { opacity: 0.5 }]}
+              onPress={() => router.push(`/hospitals/compare?ids=${compareIds.join(',')}` as never)}
+            >
+              <Text style={s.compareBtnText}>Compare on Map</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
         {loading ? (
           <ActivityIndicator color={mColors.emerald} style={{ marginTop: 28 }} />
         ) : mode === 'hospitals' ? (
@@ -196,12 +280,17 @@ export default function DiscoverTab() {
           ) : (
             hospitals.map((h) => {
               const isSaved = savedIds.has(h.id);
+              const inCompare = compareIds.includes(h.id);
+              const isSelected = selectedId === h.id;
               return (
                 <TouchableOpacity
                   key={h.id}
-                  style={s.card}
+                  style={[s.card, isSelected && s.cardSelected]}
                   activeOpacity={0.86}
-                  onPress={() => router.push(`/hospitals/${h.id}` as never)}
+                  onPress={() => {
+                    setSelectedId(h.id);
+                    router.push(`/hospitals/${h.id}` as never);
+                  }}
                 >
                   <View style={s.thumb}>
                     <Ionicons name="business" size={26} color={mColors.emerald} />
@@ -220,15 +309,18 @@ export default function DiscoverTab() {
                       </TouchableOpacity>
                     </View>
                     <Text style={s.cardMeta}>
-                      {h.hospitalType.replace(/_/g, ' ')} • {h.city}
+                      {h.hospitalType.replace(/_/g, ' ')} • {h.locality ? `${h.locality}, ` : ''}{h.city}
                     </Text>
                     <View style={s.metaRow}>
                       <ProvenancePill status={h.provenance?.verificationStatus} />
-                      {h.emergencyAvailable && (
-                        <View style={s.emergBadge}>
-                          <Text style={s.emergText}>24×7 Emergency</Text>
-                        </View>
-                      )}
+                      <TouchableOpacity
+                        style={[s.cmpPill, inCompare && s.cmpPillActive]}
+                        onPress={() => toggleCompare(h.id)}
+                      >
+                        <Text style={[s.cmpPillText, inCompare && { color: '#FFF' }]}>
+                          {inCompare ? 'Added' : '+ Compare'}
+                        </Text>
+                      </TouchableOpacity>
                     </View>
                   </View>
                 </TouchableOpacity>
@@ -283,7 +375,7 @@ export default function DiscoverTab() {
 
 const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: mColors.canvas },
-  container: { paddingHorizontal: 16, paddingBottom: 112 },
+  container: { paddingHorizontal: 16, paddingBottom: 120 },
   modeToggle: {
     backgroundColor: mColors.tealLight,
     paddingHorizontal: 12,
@@ -291,6 +383,19 @@ const s = StyleSheet.create({
     borderRadius: 999,
   },
   modeToggleText: { fontSize: 12, fontWeight: '700', color: mColors.emerald },
+  demoBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FEF4E4',
+    borderColor: '#F2A34A55',
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    marginBottom: 10,
+  },
+  demoBannerText: { flex: 1, fontSize: 11, fontWeight: '600', color: '#9A6012' },
   inputBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -304,7 +409,7 @@ const s = StyleSheet.create({
     marginBottom: 10,
   },
   input: { flex: 1, fontSize: 14, color: mColors.ink },
-  chipRow: { flexDirection: 'row', gap: 8, marginBottom: 14, marginTop: 2 },
+  chipRow: { flexDirection: 'row', gap: 8, marginBottom: 12, marginTop: 2 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -319,6 +424,34 @@ const s = StyleSheet.create({
   chipActive: { backgroundColor: mColors.emerald, borderColor: mColors.emerald },
   chipText: { fontSize: 12.5, fontWeight: '700', color: mColors.ink },
   chipTextActive: { color: '#FFFFFF' },
+  selectedPreview: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#EFFAF6',
+    borderColor: mColors.emerald,
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 12,
+  },
+  previewTitle: { fontSize: 13, fontWeight: '800', color: mColors.ink },
+  previewSub: { fontSize: 11.5, color: mColors.secondary },
+  previewAction: { fontSize: 12, fontWeight: '800', color: mColors.emerald },
+  compareBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#DDF8EE',
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 12,
+  },
+  compareBarText: { fontSize: 12, fontWeight: '700', color: '#087B70' },
+  compareBtn: { backgroundColor: '#087B70', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
+  compareBtnText: { fontSize: 12, fontWeight: '700', color: '#FFF' },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -335,25 +468,27 @@ const s = StyleSheet.create({
     shadowRadius: 12,
     elevation: 2,
   },
+  cardSelected: { borderColor: mColors.emerald, borderWidth: 1.5, backgroundColor: '#F4FBF8' },
   thumb: {
-    width: 64,
-    height: 64,
+    width: 60,
+    height: 60,
     borderRadius: 16,
     backgroundColor: mColors.tealLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  cardTitle: { flex: 1, fontSize: 14.5, fontWeight: '800', color: mColors.ink },
+  cardTitle: { flex: 1, fontSize: 14, fontWeight: '800', color: mColors.ink },
   cardMeta: { fontSize: 12, color: mColors.secondary, marginTop: 2 },
-  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 7 },
-  emergBadge: {
-    backgroundColor: mColors.dangerBg,
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 7 },
+  cmpPill: {
+    backgroundColor: '#F1F5F6',
     borderRadius: 999,
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     paddingVertical: 3,
   },
-  emergText: { fontSize: 10, fontWeight: '700', color: mColors.danger },
+  cmpPillActive: { backgroundColor: '#087B70' },
+  cmpPillText: { fontSize: 10.5, fontWeight: '700', color: mColors.ink },
   empty: {
     marginTop: 24,
     alignItems: 'center',

@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Bookmark,
   Building2,
+  Crosshair,
   ExternalLink,
+  GitCompare,
+  List,
+  Map as MapIcon,
   MapPin,
   Phone,
   Stethoscope,
@@ -13,7 +17,9 @@ import {
 import type { DoctorSummary, HospitalSummary, SavedItemSummary } from '@medonly/shared-types';
 import { apiRequest } from '../../services/api';
 import { PatientLayout } from '../../components/layout/Layouts';
+import { HospitalMap, type MapHospitalMarker } from '../../components/map/HospitalMap';
 import {
+  Alert,
   Badge,
   Button,
   EmptyState,
@@ -29,17 +35,46 @@ import {
   formatINR,
 } from '../../components/ui';
 
+type PatientHospitalItem = HospitalSummary & {
+  latitude?: number | null;
+  longitude?: number | null;
+  geolocationMetadata?: { source?: string; verified?: boolean } | null;
+};
+
+function toMarker(h: PatientHospitalItem): MapHospitalMarker {
+  const coords = h.location?.coordinates;
+  return {
+    id: h.id,
+    name: h.name,
+    hospitalType: h.hospitalType,
+    locality: h.locality,
+    city: h.city,
+    address: h.address,
+    latitude: typeof h.latitude === 'number' ? h.latitude : coords ? coords[1] : null,
+    longitude: typeof h.longitude === 'number' ? h.longitude : coords ? coords[0] : null,
+    distanceKm: h.distanceKm ?? null,
+    specialties: h.specialties ?? [],
+    geolocationMetadata: h.geolocationMetadata ?? null,
+  };
+}
+
 export function HospitalsPage() {
   const qc = useQueryClient();
+  const navigate = useNavigate();
+  const [view, setView] = useState<'split' | 'map' | 'list'>('split');
   const [q, setQ] = useState('');
-  const [city, setCity] = useState('');
+  const [city, setCity] = useState('Bhopal');
   const [specialty, setSpecialty] = useState('');
   const [hospitalType, setHospitalType] = useState('');
   const [emergencyOnly, setEmergencyOnly] = useState(false);
-  const [selected, setSelected] = useState<HospitalSummary | null>(null);
+  const [selected, setSelected] = useState<PatientHospitalItem | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [origin, setOrigin] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [geoMsg, setGeoMsg] = useState<string | null>(null);
 
   const query = useQuery({
-    queryKey: ['hospitals', q, city, specialty, hospitalType, emergencyOnly],
+    queryKey: ['hospitals-portal', q, city, specialty, hospitalType, emergencyOnly, origin],
     queryFn: () => {
       const params = new URLSearchParams();
       if (q) params.set('q', q);
@@ -47,7 +82,12 @@ export function HospitalsPage() {
       if (specialty) params.set('specialty', specialty);
       if (hospitalType) params.set('type', hospitalType);
       if (emergencyOnly) params.set('emergency', 'true');
-      return apiRequest<{ items: HospitalSummary[] }>(`/hospitals?${params.toString()}`);
+      if (origin) {
+        params.set('latitude', String(origin.latitude));
+        params.set('longitude', String(origin.longitude));
+      }
+      const endpoint = origin ? '/hospitals/map' : '/hospitals';
+      return apiRequest<{ items: PatientHospitalItem[] }>(`${endpoint}?${params.toString()}`);
     },
   });
 
@@ -69,28 +109,82 @@ export function HospitalsPage() {
     (savedQuery.data?.items ?? []).filter((s) => s.itemType === 'HOSPITAL').map((s) => s.itemId),
   );
 
+  const handleUseMyLocation = () => {
+    setGeoMsg(null);
+    if (!navigator.geolocation) {
+      setGeoMsg('Geolocation is unavailable in this browser. Search Bhopal localities manually.');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setOrigin({
+          latitude: Number(pos.coords.latitude.toFixed(6)),
+          longitude: Number(pos.coords.longitude.toFixed(6)),
+        });
+        setGeoMsg('Sorted by straight-line distance from your current location (not stored).');
+      },
+      () => {
+        setGeoMsg('Location permission denied. Continue browsing Bhopal hospitals manually.');
+      },
+    );
+  };
+
+  const toggleCompare = (id: string) => {
+    setCompareIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : prev.length < 4 ? [...prev, id] : prev,
+    );
+  };
+
   const clearFilters = () => {
     setQ('');
-    setCity('');
+    setCity('Bhopal');
     setSpecialty('');
     setHospitalType('');
     setEmergencyOnly(false);
+    setOrigin(null);
+    setGeoMsg(null);
   };
+
+  const items = query.data?.items ?? [];
+  const markers = items.map(toMarker);
 
   return (
     <PatientLayout>
       <PageHeader
-        eyebrow="Provider Discovery"
-        title="Find Hospitals"
-        subtitle="Browse real MedOnly hospital listings with explicit source and verification status."
+        eyebrow="Citizen Portal • Interactive OpenStreetMap"
+        title="Find Hospitals & Map"
+        subtitle="Explore Bhopal healthcare facilities on the interactive map or list, compare up to 4 hospitals side by side, and save favorites."
         action={
-          <Link to="/patient/compare">
-            <Button variant="secondary" size="sm">Compare Costs</Button>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-full border border-[#172B3A]/10 bg-white/80 p-1">
+              {(['split', 'map', 'list'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setView(mode)}
+                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold capitalize cursor-pointer ${
+                    view === mode ? 'bg-[#087B70] text-white' : 'text-[#667780]'
+                  }`}
+                >
+                  {mode === 'map' ? <MapIcon className="h-3.5 w-3.5" /> : mode === 'list' ? <List className="h-3.5 w-3.5" /> : null}
+                  {mode}
+                </button>
+              ))}
+            </div>
+            <Link to="/patient/compare">
+              <Button variant="secondary" size="sm">Cost Compare</Button>
+            </Link>
+          </div>
         }
       />
 
-      <GlassFilterPanel className="mb-6 space-y-3">
+      <div className="mb-4">
+        <Alert tone="warning" title="DEMO DATA — Synthetic hospital information and approximate coordinates">
+          Not verified real-world provider locations. Distances are straight-line distances (no live traffic routing configured).
+        </Alert>
+      </div>
+
+      <GlassFilterPanel className="mb-5 space-y-3">
         <div className="grid gap-3 md:grid-cols-4">
           <div className="md:col-span-2">
             <GlassSearchBar
@@ -102,7 +196,7 @@ export function HospitalsPage() {
           <input
             value={city}
             onChange={(e) => setCity(e.target.value)}
-            placeholder="City (e.g., Bhopal)"
+            placeholder="City (default: Bhopal)"
             className="rounded-full border border-[#172B3A]/10 bg-white/85 px-4 py-2 text-sm text-[#182B35] focus:border-[#0AA58F] focus:outline-none"
           />
           <input
@@ -136,16 +230,45 @@ export function HospitalsPage() {
               />
               24x7 Emergency
             </label>
+            <Button type="button" variant="secondary" size="sm" onClick={handleUseMyLocation}>
+              <Crosshair className="h-3.5 w-3.5" /> Use My Location
+            </Button>
           </div>
           <Button variant="ghost" size="sm" onClick={clearFilters}>
             <X className="h-3.5 w-3.5" /> Clear Filters
           </Button>
         </div>
+        {geoMsg && <p className="text-xs font-medium text-[#087B70]">{geoMsg}</p>}
       </GlassFilterPanel>
 
-      {query.isLoading && <LoadingState label="Loading hospitals..." />}
+      {compareIds.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#0AA58F]/25 bg-[#DDF8EE] px-4 py-3 text-xs">
+          <span className="font-semibold text-[#087B70]">
+            {compareIds.length} hospital(s) selected for map comparison (max 4)
+          </span>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => setCompareIds([])}>Clear</Button>
+            <Button
+              size="sm"
+              disabled={compareIds.length < 2}
+              onClick={() => {
+                const params = new URLSearchParams({ ids: compareIds.join(',') });
+                if (origin) {
+                  params.set('lat', String(origin.latitude));
+                  params.set('lng', String(origin.longitude));
+                }
+                navigate(`/hospitals/compare?${params.toString()}`);
+              }}
+            >
+              <GitCompare className="h-3.5 w-3.5" /> Compare on Map
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {query.isLoading && <LoadingState label="Loading hospitals and map..." />}
       {query.isError && <ErrorState message="Unable to load hospitals." />}
-      {!query.isLoading && !query.isError && (query.data?.items ?? []).length === 0 && (
+      {!query.isLoading && !query.isError && items.length === 0 && (
         <EmptyState
           icon={<Building2 className="h-6 w-6" />}
           title="No matching hospitals found"
@@ -153,48 +276,89 @@ export function HospitalsPage() {
         />
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {(query.data?.items ?? []).map((h) => (
-          <GlassCard key={h.id} hoverable className="flex flex-col justify-between gap-4">
-            <div>
-              <div className="flex items-start justify-between gap-2">
-                <h3 className="text-base font-bold text-[#172B3A]">{h.name}</h3>
-                <ProvenanceBadge status={h.provenance?.verificationStatus} />
-              </div>
-              <p className="mt-1.5 flex items-center gap-1.5 text-xs text-[#667780]">
-                <MapPin className="h-3.5 w-3.5 shrink-0 text-[#0AA58F]" />
-                {h.address} ({h.city}, {h.state})
-              </p>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                <Badge tone="info">{h.hospitalType.replace(/_/g, ' ')}</Badge>
-                {h.emergencyAvailable && <Badge tone="danger">Emergency</Badge>}
-                {h.specialties.slice(0, 4).map((s) => (
-                  <Badge key={s} tone="teal">{s}</Badge>
-                ))}
-              </div>
+      {items.length > 0 && (
+        <div className={`grid gap-5 ${view === 'split' ? 'lg:grid-cols-12' : ''}`}>
+          {view !== 'list' && (
+            <div className={view === 'split' ? 'lg:col-span-6 lg:sticky lg:top-24 lg:self-start' : ''}>
+              <HospitalMap
+                hospitals={markers}
+                selectedId={activeId}
+                origin={origin}
+                onSelect={(id) => {
+                  setActiveId(id);
+                  const found = items.find((x) => x.id === id);
+                  if (found) setSelected(found);
+                }}
+                onToggleCompare={toggleCompare}
+                compareIds={compareIds}
+                heightClass={view === 'map' ? 'h-[600px]' : 'h-[520px]'}
+              />
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#172B3A]/6 pt-3">
-              <span className="text-[11px] text-[#667780]">
-                Source: {h.provenance?.sourceName}
-              </span>
-              <div className="flex items-center gap-2">
-                <Button variant="ghost" size="sm" onClick={() => setSelected(h)}>
-                  Details
-                </Button>
-                <Button
-                  variant={savedIds.has(h.id) ? 'secondary' : 'outline'}
-                  size="sm"
-                  onClick={() => saveMutation.mutate(h.id)}
-                  disabled={savedIds.has(h.id)}
-                >
-                  <Bookmark className="h-3.5 w-3.5" />
-                  {savedIds.has(h.id) ? 'Saved' : 'Save'}
-                </Button>
-              </div>
+          )}
+
+          {view !== 'map' && (
+            <div className={`space-y-3 ${view === 'split' ? 'lg:col-span-6' : 'grid gap-4 md:grid-cols-2 space-y-0'}`}>
+              {items.map((h) => {
+                const isSelected = h.id === activeId;
+                const inCompare = compareIds.includes(h.id);
+                return (
+                  <GlassCard
+                    key={h.id}
+                    hoverable
+                    className={`flex flex-col justify-between gap-4 cursor-pointer ${
+                      isSelected ? 'ring-2 ring-[#0AA58F] bg-[#EFFAF6]/85' : ''
+                    }`}
+                  >
+                    <div onClick={() => setActiveId(h.id)}>
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="text-base font-bold text-[#172B3A]">{h.name}</h3>
+                        <ProvenanceBadge status={h.provenance?.verificationStatus} />
+                      </div>
+                      <p className="mt-1.5 flex items-center gap-1.5 text-xs text-[#667780]">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-[#0AA58F]" />
+                        {h.address} ({h.city}, {h.state})
+                        {typeof h.distanceKm === 'number' && ` • ${h.distanceKm} km`}
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        <Badge tone="info">{h.hospitalType.replace(/_/g, ' ')}</Badge>
+                        {h.emergencyAvailable && <Badge tone="danger">Emergency</Badge>}
+                        {h.specialties.slice(0, 4).map((s) => (
+                          <Badge key={s} tone="teal">{s}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#172B3A]/6 pt-3">
+                      <span className="text-[11px] text-[#667780]">
+                        {h.geolocationMetadata?.source === 'SYNTHETIC_DEMO'
+                          ? 'DEMO DATA (Synthetic Coords)'
+                          : `Source: ${h.provenance?.sourceName}`}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <Button variant="ghost" size="sm" onClick={() => toggleCompare(h.id)}>
+                          <GitCompare className="h-3.5 w-3.5" />
+                          {inCompare ? 'Added' : 'Compare'}
+                        </Button>
+                        <Button variant="ghost" size="sm" onClick={() => { setActiveId(h.id); setSelected(h); }}>
+                          Details
+                        </Button>
+                        <Button
+                          variant={savedIds.has(h.id) ? 'secondary' : 'outline'}
+                          size="sm"
+                          onClick={() => saveMutation.mutate(h.id)}
+                          disabled={savedIds.has(h.id)}
+                        >
+                          <Bookmark className="h-3.5 w-3.5" />
+                          {savedIds.has(h.id) ? 'Saved' : 'Save'}
+                        </Button>
+                      </div>
+                    </div>
+                  </GlassCard>
+                );
+              })}
             </div>
-          </GlassCard>
-        ))}
-      </div>
+          )}
+        </div>
+      )}
 
       <GlassDrawer
         open={Boolean(selected)}
@@ -204,6 +368,11 @@ export function HospitalsPage() {
         {selected && (
           <div className="space-y-4 text-sm">
             <ProvenanceBadge status={selected.provenance?.verificationStatus} />
+            <HospitalMap
+              hospitals={[toMarker(selected)]}
+              selectedId={selected.id}
+              heightClass="h-[220px]"
+            />
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-[#667780]">Address</p>
               <p className="mt-1 text-[#182B35]">
@@ -235,12 +404,12 @@ export function HospitalsPage() {
             </div>
             {selected.location?.coordinates && (
               <a
-                href={`https://www.google.com/maps/dir/?api=1&destination=${selected.location.coordinates[1]},${selected.location.coordinates[0]}`}
+                href={`https://www.openstreetmap.org/directions?to=${selected.location.coordinates[1]}%2C${selected.location.coordinates[0]}`}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#087B70] hover:underline"
               >
-                Open Directions <ExternalLink className="h-3.5 w-3.5" />
+                Open Directions (OSM) <ExternalLink className="h-3.5 w-3.5" />
               </a>
             )}
           </div>

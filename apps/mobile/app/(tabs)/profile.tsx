@@ -8,12 +8,16 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
+import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@medonly/shared-i18n';
 import {
   checkBackendHealth,
   getApiBaseUrl,
+  mobileApiRequest,
   type BackendHealthStatus,
 } from '../../services/api';
+import { setMobileLanguage } from '../../i18n';
 import { useMobileAuth } from '../../context/AuthContext';
 import { AmbientBackdrop, MedButton, MedCard, ScreenHeader, mColors } from '../../components/ui';
 
@@ -26,8 +30,21 @@ const MENU = [
 
 export default function ProfileTab() {
   const { user, logout } = useMobileAuth();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const [health, setHealth] = useState<BackendHealthStatus | null>(null);
+  const [langNotice, setLangNotice] = useState<string | null>(null);
+
+  const handleLanguageChange = async (code: SupportedLanguage) => {
+    await setMobileLanguage(code);
+    const chosen = SUPPORTED_LANGUAGES.find((l) => l.code === code);
+    void mobileApiRequest('/users/preferences/language', {
+      method: 'PATCH',
+      body: JSON.stringify({ language: code }),
+    }).catch(() => undefined);
+    setLangNotice(t('common.languageUpdated', { language: chosen?.nativeName || code }));
+    setTimeout(() => setLangNotice(null), 2200);
+  };
 
   useEffect(() => {
     void checkBackendHealth().then(setHealth);
@@ -82,6 +99,38 @@ export default function ProfileTab() {
           {health?.online && (
             <Text style={s.connMeta}>
               DB: {health.dbConnected ? 'Online' : 'Down'} • AI: {health.aiConfigured ? `${health.aiProvider} (${health.aiModel})` : 'Unconfigured'}
+            </Text>
+          )}
+        </MedCard>
+
+        <Text style={s.section}>{t('common.language')}</Text>
+        <MedCard>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {SUPPORTED_LANGUAGES.map((lang) => {
+              const active = (i18n.resolvedLanguage || i18n.language || 'en').startsWith(lang.code);
+              return (
+                <TouchableOpacity
+                  key={lang.code}
+                  onPress={() => void handleLanguageChange(lang.code)}
+                  style={{
+                    paddingHorizontal: 14,
+                    paddingVertical: 8,
+                    borderRadius: 999,
+                    backgroundColor: active ? mColors.emerald : '#F1F5F6',
+                    borderWidth: 1,
+                    borderColor: active ? mColors.emerald : mColors.border,
+                  }}
+                >
+                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: active ? '#FFF' : mColors.ink }}>
+                    {lang.nativeName}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+          {langNotice && (
+            <Text style={{ fontSize: 11.5, fontWeight: '600', color: mColors.emerald, marginTop: 8 }}>
+              {langNotice}
             </Text>
           )}
         </MedCard>

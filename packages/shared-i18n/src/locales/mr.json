@@ -1,0 +1,143 @@
+{
+  "common": {
+    "appName": "MedOnly",
+    "tagline": "उत्तम आरोग्यसेवा. शहाणपणाचे निर्णय. कमी खर्च.",
+    "language": "भाषा",
+    "chooseLanguage": "तुमची पसंतीची भाषा निवडा",
+    "languageUpdated": "भाषा बदलून {{language}} केली आहे.",
+    "save": "जतन करा",
+    "cancel": "रद्द करा",
+    "search": "शोधा",
+    "loading": "लोड होत आहे...",
+    "close": "बंद करा",
+    "back": "मागे",
+    "continue": "पुढे जा",
+    "submit": "सबमिट करा",
+    "compare": "तुलना करा",
+    "details": "तपशील",
+    "directions": "मार्गदर्शन",
+    "demoNotice": "डेमो डेटा — कृत्रिम उदाहरणात्मक माहिती. ही वास्तविक रुग्णालय किंवा किमतीची माहिती नाही.",
+    "notAvailable": "उपलब्ध नाही",
+    "all": "सर्व",
+    "verified": "सत्यापित",
+    "unverified": "असत्यापित",
+    "signIn": "साइन इन",
+    "signOut": "साइन आउट",
+    "getStarted": "सुरू करा",
+    "clearFilters": "फिल्टर्स साफ करा"
+  },
+  "nav": {
+    "overview": "आढावा",
+    "aiAssistant": "AI सहाय्यक",
+    "symptomGuide": "लक्षणे मार्गदर्शक",
+    "findHospitals": "रुग्णालये शोधा",
+    "findDoctors": "डॉक्टर शोधा",
+    "costIntelligence": "खर्च माहिती",
+    "compareHospitals": "रुग्णालय तुलना",
+    "diagnostics": "तपासण्या",
+    "billAnalyzer": "बिल विश्लेषक",
+    "medicineOptimizer": "औषध किंमत तुलना",
+    "budgetPlanner": "बजेट नियोजक",
+    "notifications": "सूचना",
+    "profileSaved": "प्रोफाइल आणि जतन केलेले",
+    "hospitalPortal": "रुग्णालय पोर्टल",
+    "adminConsole": "अॅडमिन कन्सोल",
+    "features": "वैशिष्ट्ये",
+    "howItWorks": "हे कसे कार्य करते",
+    "about": "आमच्याबद्दल",
+    "resources": "संसाधने"
+  },
+  "auth": {
+    "loginTitle": "MedOnly मध्ये साइन इन करा",
+    "registerTitle": "तुमचे रुग्ण खाते तयार करा",
+    "email": "ईमेल",
+    "password": "पासवर्ड",
+    "confirmPassword": "पासवर्डची पुष्टी करा",
+    "fullName": "पूर्ण नाव",
+    "phone": "मोबाईल नंबर",
+    "forgotPassword": "पासवर्ड विसरलात?",
+    "resetPassword": "पासवर्ड रीसेट करा",
+    "createAccount": "खाते तयार करा"
+  },
+  "dashboard": {
+    "welcome": "पुन्हा स्वागत आहे",
+    "recentActivity": "अलीकडील घडामोडी",
+    "savedHospitals": "जतन केलेली रुग्णालये",
+    "savedDoctors": "जतन केलेले डॉक्टर",
+    "quickActions": "त्वरित कृती"
+  },
+  "hospitals": {
+    "title": "रुग्णालये शोधा आणि नकाशा",
+    "subtitle": "इंटरॅक्टिव्ह नकाशावर किंवा यादीत भोपाळची रुग्णालये पहा, ४ रुग्णालयांची तुलना करा आणि जतन करा.",
+    "useMyLocation": "माझे स्थान वापरा",
+    "locationDenied": "स्थान परवानगी नाकारली आहे. भोपाळची रुग्णालये मॅन्युअली शोधा.",
+    "straightLineDistance": "सरळ रेषेतील अंतर",
+    "map": "नकाशा",
+    "list": "यादी",
+    "split": "विभाजित",
+    "government": "शासकीय",
+    "private": "खाजगी",
+    "emergency24x7": "२४×७ आपत्कालीन",
+    "noHospitals": "जुळणारी रुग्णालये आढळली नाहीत"
+  },
+  "doctors": {
+    "title": "डॉक्टर शोधा",
+    "specialty": "तज्ञता",
+    "consultationFee": "सल्ला शुल्क",
+    "experience": "अनुभव"
+  },
+  "aiAssistant": {
+    "title": "AI आरोग्य सहाय्यक",
+    "placeholder": "लक्षणे, तज्ञ, रुग्णालय किंवा खर्चाबद्दल विचारा...",
+    "emergencyWarning": "ही वैद्यकीय आपत्कालीन स्थिती असल्यास त्वरित 108 / 112 वर कॉल करा.",
+    "disclaimer": "केवळ माहितीसाठी — वैद्यकीय निदान किंवा प्रिस्क्रिप्शन नाही."
+  },
+  "cost": {
+    "title": "उपचार खर्च अंदाजक",
+    "roomCategory": "खोलीची श्रेणी",
+    "estimatedRange": "अंदाजित श्रेणी",
+    "disclaimer": "हे केवळ अंदाजित दर आहेत, अंतिम बिलाची हमी नाही."
+  },
+  "bills": {
+    "title": "वैद्यकीय बिल विश्लेषक",
+    "upload": "वैद्यकीय बिल अपलोड करा",
+    "ocrStatus": "OCR स्थिती",
+    "downloadReport": "अहवाल डाउनलोड करा"
+  },
+  "medicines": {
+    "title": "औषध किंमत तुलना",
+    "generic": "जेनेरिक",
+    "brand": "ब्रँड",
+    "safetyNote": "डॉक्टर किंवा फार्मासिस्टच्या सल्ल्याशिवाय औषध बदलू नका."
+  },
+  "budget": {
+    "title": "आरोग्य बजेट नियोजक",
+    "planned": "नियोजित बजेट",
+    "spent": "खर्च",
+    "remaining": "शिल्लक"
+  },
+  "hospitalPortal": {
+    "title": "रुग्णालय पोर्टल",
+    "register": "रुग्णालय नोंदणी करा",
+    "login": "रुग्णालय लॉगिन",
+    "staff": "कर्मचारी व भूमिका",
+    "verificationStatus": "पडताळणी स्थिती"
+  },
+  "admin": {
+    "title": "MedOnly प्रशासन",
+    "patients": "रुग्ण आणि वापरकर्ते",
+    "applications": "रुग्णालय अर्ज",
+    "locations": "रुग्णालय स्थाने",
+    "auditLogs": "ऑडिट नोंदी",
+    "settings": "प्लॅटफॉर्म सेटिंग्ज"
+  },
+  "notifications": {
+    "title": "सूचना",
+    "empty": "अद्याप कोणत्याही सूचना नाहीत."
+  },
+  "validation": {
+    "required": "हे क्षेत्र आवश्यक आहे.",
+    "invalidEmail": "वैध ईमेल पत्ता प्रविष्ट करा.",
+    "invalidPin": "वैध ६-अंकी भारतीय पिन कोड प्रविष्ट करा."
+  }
+}

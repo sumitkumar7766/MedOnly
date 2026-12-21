@@ -1,0 +1,143 @@
+{
+  "common": {
+    "appName": "MedOnly",
+    "tagline": "Better Healthcare. Smarter Decisions. Lower Costs.",
+    "language": "Language",
+    "chooseLanguage": "Choose your preferred language",
+    "languageUpdated": "Language changed to {{language}}.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "search": "Search",
+    "loading": "Loading...",
+    "close": "Close",
+    "back": "Back",
+    "continue": "Continue",
+    "submit": "Submit",
+    "compare": "Compare",
+    "details": "Details",
+    "directions": "Directions",
+    "demoNotice": "DEMO DATA — Synthetic illustrative information. Not real healthcare provider or pricing information.",
+    "notAvailable": "Not available",
+    "all": "All",
+    "verified": "Verified",
+    "unverified": "Unverified",
+    "signIn": "Sign In",
+    "signOut": "Sign Out",
+    "getStarted": "Get Started",
+    "clearFilters": "Clear Filters"
+  },
+  "nav": {
+    "overview": "Overview",
+    "aiAssistant": "AI Assistant",
+    "symptomGuide": "Symptom Guide",
+    "findHospitals": "Find Hospitals",
+    "findDoctors": "Find Doctors",
+    "costIntelligence": "Cost Intelligence",
+    "compareHospitals": "Compare Hospitals",
+    "diagnostics": "Diagnostics",
+    "billAnalyzer": "Bill Analyzer",
+    "medicineOptimizer": "Medicine Optimizer",
+    "budgetPlanner": "Budget Planner",
+    "notifications": "Notifications",
+    "profileSaved": "Profile & Saved",
+    "hospitalPortal": "Hospital Portal",
+    "adminConsole": "Admin Console",
+    "features": "Features",
+    "howItWorks": "How It Works",
+    "about": "About",
+    "resources": "Resources"
+  },
+  "auth": {
+    "loginTitle": "Sign in to MedOnly",
+    "registerTitle": "Create your patient account",
+    "email": "Email",
+    "password": "Password",
+    "confirmPassword": "Confirm Password",
+    "fullName": "Full Name",
+    "phone": "Mobile Number",
+    "forgotPassword": "Forgot Password?",
+    "resetPassword": "Reset Password",
+    "createAccount": "Create Account"
+  },
+  "dashboard": {
+    "welcome": "Welcome back",
+    "recentActivity": "Recent Activity",
+    "savedHospitals": "Saved Hospitals",
+    "savedDoctors": "Saved Doctors",
+    "quickActions": "Quick Actions"
+  },
+  "hospitals": {
+    "title": "Find Hospitals & Map",
+    "subtitle": "Explore Bhopal healthcare facilities on the interactive map or list, compare up to 4 hospitals, and save favorites.",
+    "useMyLocation": "Use My Location",
+    "locationDenied": "Location permission denied. Continue browsing Bhopal hospitals manually.",
+    "straightLineDistance": "straight-line distance",
+    "map": "Map",
+    "list": "List",
+    "split": "Split",
+    "government": "Government",
+    "private": "Private",
+    "emergency24x7": "24x7 Emergency",
+    "noHospitals": "No matching hospitals found"
+  },
+  "doctors": {
+    "title": "Find Doctors",
+    "specialty": "Specialty",
+    "consultationFee": "Consultation Fee",
+    "experience": "Experience"
+  },
+  "aiAssistant": {
+    "title": "AI Healthcare Assistant",
+    "placeholder": "Ask about symptoms, specialties, hospitals, or costs...",
+    "emergencyWarning": "If this is a medical emergency, call emergency services (108 / 112) immediately.",
+    "disclaimer": "Informational guidance only — not a medical diagnosis or prescription."
+  },
+  "cost": {
+    "title": "Treatment Cost Estimator",
+    "roomCategory": "Room Category",
+    "estimatedRange": "Estimated Range",
+    "disclaimer": "Estimates are illustrative ranges, not guaranteed final hospital bills."
+  },
+  "bills": {
+    "title": "Medical Bill Analyzer",
+    "upload": "Upload Medical Bill",
+    "ocrStatus": "OCR Status",
+    "downloadReport": "Download Report"
+  },
+  "medicines": {
+    "title": "Medicine Price Optimizer",
+    "generic": "Generic",
+    "brand": "Brand",
+    "safetyNote": "Never change prescribed medicines without consulting your doctor or pharmacist."
+  },
+  "budget": {
+    "title": "Healthcare Budget Planner",
+    "planned": "Planned Budget",
+    "spent": "Spent",
+    "remaining": "Remaining"
+  },
+  "hospitalPortal": {
+    "title": "Hospital Portal",
+    "register": "Register Hospital",
+    "login": "Hospital Login",
+    "staff": "Staff & Roles",
+    "verificationStatus": "Verification Status"
+  },
+  "admin": {
+    "title": "MedOnly Administration",
+    "patients": "Patients & Users",
+    "applications": "Hospital Applications",
+    "locations": "Hospital Locations",
+    "auditLogs": "Audit Logs",
+    "settings": "Platform Settings"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "No notifications yet."
+  },
+  "validation": {
+    "required": "This field is required.",
+    "invalidEmail": "Enter a valid email address.",
+    "invalidPin": "Enter a valid 6-digit Indian PIN code."
+  }
+}

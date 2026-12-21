@@ -15,6 +15,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import type { HospitalSummary } from '@medonly/shared-types';
 import { mobileApiRequest } from '../../services/api';
+import { MobileHospitalMap } from '../../components/MobileHospitalMap';
 import { MedButton, MedCard, ProvenancePill, mColors } from '../../components/ui';
 
 type DetailTab = 'Overview' | 'Facilities' | 'Specialties';
@@ -165,23 +166,40 @@ export default function HospitalDetailScreen() {
           </View>
 
           {tab === 'Overview' && (
-            <MedCard>
-              <Text style={s.cardHeading}>About Hospital</Text>
-              <View style={s.infoRow}>
-                <Ionicons name="location-outline" size={18} color={mColors.emerald} />
-                <Text style={s.infoText}>
-                  {hospital.address}, {hospital.city}, {hospital.state}
-                </Text>
-              </View>
-              <View style={s.infoRow}>
-                <Ionicons name="call-outline" size={18} color={mColors.emerald} />
-                <Text style={s.infoText}>{hospital.phone || 'Not listed'}</Text>
-              </View>
-              <View style={s.infoRow}>
-                <Ionicons name="information-circle-outline" size={18} color={mColors.emerald} />
-                <Text style={s.infoText}>Source: {hospital.provenance?.sourceName}</Text>
-              </View>
-            </MedCard>
+            <View style={{ gap: 12 }}>
+              <MobileHospitalMap
+                hospitals={[
+                  {
+                    id: hospital.id,
+                    name: hospital.name,
+                    locality: hospital.locality,
+                    city: hospital.city,
+                    latitude: hospital.location?.coordinates?.[1] ?? null,
+                    longitude: hospital.location?.coordinates?.[0] ?? null,
+                    isDemo: hospital.provenance?.verificationStatus === 'DEMO_ILLUSTRATIVE',
+                  },
+                ]}
+                selectedId={hospital.id}
+                height={190}
+              />
+              <MedCard>
+                <Text style={s.cardHeading}>About Hospital</Text>
+                <View style={s.infoRow}>
+                  <Ionicons name="location-outline" size={18} color={mColors.emerald} />
+                  <Text style={s.infoText}>
+                    {hospital.address}, {hospital.city}, {hospital.state}
+                  </Text>
+                </View>
+                <View style={s.infoRow}>
+                  <Ionicons name="call-outline" size={18} color={mColors.emerald} />
+                  <Text style={s.infoText}>{hospital.phone || 'Not listed'}</Text>
+                </View>
+                <View style={s.infoRow}>
+                  <Ionicons name="information-circle-outline" size={18} color={mColors.emerald} />
+                  <Text style={s.infoText}>Source: {hospital.provenance?.sourceName}</Text>
+                </View>
+              </MedCard>
+            </View>
           )}
 
           {tab === 'Facilities' && (
