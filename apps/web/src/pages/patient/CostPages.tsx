@@ -1,4 +1,4 @@
-﻿import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Calculator, GitCompare, TestTubes } from 'lucide-react';
 import type {
@@ -119,44 +119,51 @@ export function CostEstimatorPage() {
           </form>
         </Card>
 
-        <Card>
-          <h2 className="text-sm font-semibold text-[#172B3A]">Estimated Range</h2>
+        <Card className="lg:col-span-7">
+          <h2 className="text-base font-bold text-[#172B3A]">Estimated Range</h2>
           {!result ? (
-            <p className="mt-3 text-sm text-[#667780]">Choose a treatment and room category to view available pricing ranges.</p>
+            <div className="mt-4 flex min-h-[220px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#CBD7DB] bg-[#F8FBFA]/70 p-6 text-center">
+              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#DDF8EE] text-[#087B70]">
+                <Calculator className="h-6 w-6" />
+              </div>
+              <p className="text-sm font-semibold text-[#172B3A]">Ready to calculate your estimate</p>
+              <p className="mt-1 max-w-sm text-xs leading-relaxed text-[#667780]">
+                Choose a treatment, city, and room category on the left to view available itemized pricing ranges.
+              </p>
+            </div>
           ) : !result.available ? (
-            <EmptyState
-              icon={<Calculator className="h-5 w-5" />}
-              title="Estimate unavailable"
-              description={result.reason || 'No active records exist for these parameters.'}
-            />
+            <div className="mt-4">
+              <EmptyState
+                icon={<Calculator className="h-5 w-5" />}
+                title="Estimate unavailable"
+                description={result.reason || 'No active records exist for these parameters.'}
+              />
+            </div>
           ) : (
-            <div className="space-y-5">
-              <div className="rounded-2xl border border-[#C8E7E5] bg-[#EFF8F3] p-5">
+            <div className="mt-4 space-y-5">
+              <div className="rounded-2xl border border-[#C8E7E5] bg-[#EFFAF6] p-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <ProvenanceBadge status={result.sourceInformation[0]?.verificationStatus} />
                   <Badge tone="teal">{result.scope.replace(/_/g, ' ')}</Badge>
                 </div>
-                <p className="mt-3 text-3xl font-extrabold tracking-tight text-[#172B35] tabular-nums">
-                  {formatINR(result.minimumCost)} â€“ {formatINR(result.maximumCost)}
+                <p className="mt-3 text-3xl font-extrabold tracking-tight text-[#172B3A] tabular-nums">
+                  {formatINR(result.minimumCost)} – {formatINR(result.maximumCost)}
                 </p>
-                <p className="mt-1 text-xs text-[#4E5F69]">
-                  {result.treatmentName} â€¢ {result.city} â€¢ {result.roomCategory.replace(/_/g, ' ')}
+                <p className="mt-1 text-xs text-[#667780]">
+                  {result.treatmentName} • {result.city} • {result.roomCategory.replace(/_/g, ' ')}
                 </p>
               </div>
-              <p className="text-2xl font-bold text-[#172B3A]">
-                {formatINR(result.minimumCost)} Ã¢â‚¬â€œ {formatINR(result.maximumCost)}
-              </p>
               <div className="space-y-2 border-t border-[#E4EBED] pt-3 text-xs">
                 {result.costComponents.map((c) => (
                   <div key={c.name} className="flex justify-between">
                     <span className="text-[#667780]">{c.label}</span>
-                    <span className="font-medium text-[#172B3A]">
-                      {formatINR(c.minimumAmount)} Ã¢â‚¬â€œ {formatINR(c.maximumAmount)}
+                    <span className="font-semibold text-[#172B3A] tabular-nums">
+                      {formatINR(c.minimumAmount)} – {formatINR(c.maximumAmount)}
                     </span>
                   </div>
                 ))}
               </div>
-              <p className="text-xs text-[#667780]">{result.disclaimer}</p>
+              <p className="text-xs leading-relaxed text-[#667780]">{result.disclaimer}</p>
             </div>
           )}
         </Card>
