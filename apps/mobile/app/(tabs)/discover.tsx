@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { DoctorSummary, HospitalSummary, SavedItemSummary } from '@medonly/shared-types';
 import { mobileApiRequest } from '../../services/api';
 import { MobileHospitalMap } from '../../components/MobileHospitalMap';
+import { DoctorPreferenceDiscoveryMobile } from '../../components/DoctorPreferenceDiscoveryMobile';
 import { AmbientBackdrop, ProvenancePill, ScreenHeader, formatINR, mColors } from '../../components/ui';
 
 type FilterType = 'ALL' | 'GOVERNMENT' | 'PRIVATE';
@@ -159,6 +160,14 @@ export default function DiscoverTab() {
             DEMO DATA — Bhopal approximate coordinates. Not verified real locations.
           </Text>
         </View>
+
+        {/* Preference-based discovery step when browsing Doctors */}
+        {mode === 'doctors' && (
+          <DoctorPreferenceDiscoveryMobile
+            savedIds={savedIds}
+            onToggleSave={(type, id) => void toggleSave(type, id)}
+          />
+        )}
 
         {/* Location input */}
         <View style={s.inputBar}>

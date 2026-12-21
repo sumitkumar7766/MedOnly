@@ -19,6 +19,7 @@ import type { DoctorSummary, HospitalSummary, SavedItemSummary } from '@medonly/
 import { apiRequest } from '../../services/api';
 import { PatientLayout } from '../../components/layout/Layouts';
 import { HospitalMap, type MapHospitalMarker } from '../../components/map/HospitalMap';
+import { DoctorPreferenceDiscovery } from '../../components/discovery/DoctorPreferenceDiscovery';
 import {
   Alert,
   Badge,
@@ -461,6 +462,12 @@ export function DoctorsPage() {
         eyebrow="Specialist Directory"
         title="Find Doctors"
         subtitle="Real MedOnly doctor listings with qualifications, affiliations, and source status."
+      />
+
+      <DoctorPreferenceDiscovery
+        savedIds={savedIds}
+        onSaveDoctor={(itemId) => saveMutation.mutate(itemId)}
+        onViewDoctor={(doc) => setSelected(doc)}
       />
 
       <GlassFilterPanel className="mb-6 grid gap-3 sm:grid-cols-2">

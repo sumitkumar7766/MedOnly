@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -101,6 +102,36 @@ export default function AssistantTab() {
   const [input, setInput] = useState('');
   const [city, setCity] = useState('');
   const [loading, setLoading] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [baseLayoutHeight, setBaseLayoutHeight] = useState(0);
+  const [currentLayoutHeight, setCurrentLayoutHeight] = useState(0);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      setKeyboardHeight(e.endCoordinates.height);
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  // Avoid double-offset on Android devices where adjustResize already shrank the container
+  const androidShrunk =
+    Platform.OS === 'android' &&
+    baseLayoutHeight > 0 &&
+    currentLayoutHeight > 0 &&
+    baseLayoutHeight - currentLayoutHeight > 80;
+  const androidKeyboardOffset =
+    Platform.OS === 'android' && keyboardHeight > 0 && !androidShrunk
+      ? keyboardHeight
+      : 0;
 
   const nowTime = () =>
     new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -294,6 +325,14 @@ export default function AssistantTab() {
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+        onLayout={(e) => {
+          const h = e.nativeEvent.layout.height;
+          setCurrentLayoutHeight(h);
+          if (keyboardHeight === 0 && h > baseLayoutHeight) {
+            setBaseLayoutHeight(h);
+          }
+        }}
       >
         <ScrollView
           ref={scrollRef as never}
@@ -466,7 +505,19 @@ export default function AssistantTab() {
         </ScrollView>
 
         {/* Optional City Chip + Composer */}
-        <View style={s.composerWrap}>
+        <View
+          style={[
+            s.composerWrap,
+            keyboardHeight > 0
+              ? {
+                  paddingBottom: 10,
+                  marginBottom: androidKeyboardOffset,
+                }
+              : {
+                  paddingBottom: Platform.OS === 'ios' ? 92 : 76,
+                },
+          ]}
+        >
           <View style={s.cityRow}>
             <Ionicons name="location-outline" size={13} color={mColors.emerald} />
             <TextInput
@@ -629,8 +680,7 @@ const s = StyleSheet.create({
   composerWrap: {
     paddingHorizontal: 14,
     paddingTop: 6,
-    paddingBottom: Platform.OS === 'ios' ? 92 : 76,
-    backgroundColor: 'rgba(244,251,249,0.95)',
+    backgroundColor: 'rgba(244,251,249,0.98)',
     borderTopWidth: 1,
     borderTopColor: mColors.border,
   },

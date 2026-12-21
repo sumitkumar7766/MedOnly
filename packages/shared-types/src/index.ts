@@ -950,6 +950,63 @@ export interface AiHealthcareEstimateResult {
 }
 
 // ============================================================================
+// Preference-Based Doctor Discovery
+// ============================================================================
+export type DoctorDiscoveryPreference = 'LOCATION' | 'DISTANCE' | 'SERVICES' | 'SPECIALITY';
+
+export interface DoctorDiscoveryOptions {
+  countries: string[];
+  states: string[];
+  cities: string[];
+  localities: string[];
+  services: string[];
+  specialities: string[];
+  distancePresetsKm: number[];
+}
+
+export interface DoctorDiscoveryHospitalItem extends HospitalSummary {
+  associatedDoctorCount: number;
+  hasValidCoordinates: boolean;
+  latitude?: number | null;
+  longitude?: number | null;
+  geolocationMetadata?: { source?: string; verified?: boolean } | null;
+}
+
+export interface DoctorDiscoveryDoctorItem extends DoctorSummary {
+  distanceKm: number | null;
+  hasValidCoordinates: boolean;
+  primaryHospital?: {
+    id: string;
+    name: string;
+    city: string;
+    locality?: string;
+    hospitalType: string;
+    latitude?: number | null;
+    longitude?: number | null;
+  } | null;
+}
+
+export interface DoctorDiscoveryResult {
+  preference: DoctorDiscoveryPreference;
+  appliedFilters: Record<string, unknown>;
+  referenceLocation: { latitude: number; longitude: number } | null;
+  doctors: DoctorDiscoveryDoctorItem[];
+  hospitals: DoctorDiscoveryHospitalItem[];
+  counts: {
+    doctors: number;
+    hospitals: number;
+    excludedForMissingCoordinates: number;
+  };
+  pagination: {
+    page: number;
+    limit: number;
+    totalDoctors: number;
+    totalPages: number;
+  };
+  message?: string | null;
+}
+
+// ============================================================================
 // Admin & System Health
 // ============================================================================
 export interface IntegrationStatusItem {
