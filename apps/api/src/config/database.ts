@@ -3,6 +3,7 @@ import { env } from './environment';
 import { logger } from '../utils/logger';
 
 let isListenersAttached = false;
+let memoryServer: { getUri(): string; stop(): Promise<boolean> } | null = null;
 
 function attachConnectionListeners(): void {
   if (isListenersAttached) return;
@@ -29,16 +30,45 @@ export async function connectDatabase(uriOverride?: string): Promise<void> {
     throw new Error('MONGODB_URI is required to connect to MongoDB.');
   }
 
-  await mongoose.connect(uri, {
-    dbName: uriOverride ? undefined : env.MONGODB_DB_NAME,
-    serverSelectionTimeoutMS: 8000,
-    maxPoolSize: 20,
-  });
+  try {
+    await mongoose.connect(uri, {
+      dbName: uriOverride ? undefined : env.MONGODB_DB_NAME,
+      serverSelectionTimeoutMS: 5000,
+      maxPoolSize: 20,
+    });
+    return;
+  } catch (err) {
+    const isLocalRefused =
+      env.isDev &&
+      !uriOverride &&
+      /127\.0\.0\.1:27017|localhost:27017/i.test(uri) &&
+      err instanceof Error &&
+      /ECONNREFUSED|Server selection timed out/i.test(err.message);
+
+    if (!isLocalRefused) {
+      throw err;
+    }
+
+    logger.warn(
+      'Local MongoDB is not running on 127.0.0.1:27017 — starting embedded in-memory MongoDB for dev. Set MONGODB_URI to a MongoDB Atlas URI for persistent storage.',
+    );
+    const { MongoMemoryServer } = await import('mongodb-memory-server');
+    const mongod = await MongoMemoryServer.create();
+    memoryServer = mongod;
+    await mongoose.connect(mongod.getUri(), {
+      dbName: env.MONGODB_DB_NAME,
+      maxPoolSize: 20,
+    });
+  }
 }
 
 export async function disconnectDatabase(): Promise<void> {
   if (mongoose.connection.readyState !== 0) {
     await mongoose.disconnect();
+  }
+  if (memoryServer) {
+    await memoryServer.stop();
+    memoryServer = null;
   }
 }
 

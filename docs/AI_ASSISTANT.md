@@ -73,4 +73,4 @@ npm run seed:admin
 
 With Docker Compose (`docker-compose.yml`), only **mongo**, **api** (unified backend + AI), and **web** are deployed.
 
-> Note: `apps/ai-service/` is retained only as legacy reference and is no longer required at runtime or during deployment.
+All AI functionality runs directly inside `apps/api` — the legacy `apps/ai-service/` directory has been removed.
