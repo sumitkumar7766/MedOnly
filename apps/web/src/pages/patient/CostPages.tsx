@@ -257,7 +257,7 @@ export function CompareHospitalsPage() {
           ))}
         </div>
         <div>
-          <p className="mb-2 text-xs font-semibold text-[#61727C]">Select 2â€“4 Hospitals</p>
+          <p className="mb-2 text-xs font-semibold text-[#61727C]">Select 2–4 Hospitals</p>
           <div className="flex flex-wrap gap-2">
             {(hospitals.data?.items ?? []).map((h) => (
               <button
@@ -285,7 +285,7 @@ export function CompareHospitalsPage() {
           {data.potentialSavingsRange && (
             <Card className="bg-[#DDF8EE]/60 text-sm">
               <p className="font-semibold text-[#087B70]">
-                Estimated difference: {formatINR(data.potentialSavingsRange.minDiff)} Ã¢â‚¬â€œ {formatINR(data.potentialSavingsRange.maxDiff)}
+                Estimated difference: {formatINR(data.potentialSavingsRange.minDiff)} – {formatINR(data.potentialSavingsRange.maxDiff)}
               </p>
               <p className="mt-1 text-xs text-[#667780]">{data.potentialSavingsRange.note}</p>
             </Card>
@@ -295,9 +295,9 @@ export function CompareHospitalsPage() {
               <Card key={c.hospitalId}>
                 <h3 className="font-semibold text-[#172B3A]">{c.hospitalName}</h3>
                 <p className="mt-1 text-lg font-bold text-[#0AA58F]">
-                  {c.available ? `${formatINR(c.minimumCost)} Ã¢â‚¬â€œ ${formatINR(c.maximumCost)}` : 'No pricing record'}
+                  {c.available ? `${formatINR(c.minimumCost)} – ${formatINR(c.maximumCost)}` : 'No pricing record'}
                 </p>
-                <p className="text-xs text-[#61727C]">{c.city} â€¢ {c.roomCategory.replace(/_/g, ' ')}</p>
+                <p className="text-xs text-[#61727C]">{c.city} • {c.roomCategory.replace(/_/g, ' ')}</p>
                 {c.incompleteDataWarning && (
                   <p className="mt-1 text-xs text-[#9A6012]">{c.incompleteDataWarning}</p>
                 )}
@@ -344,12 +344,12 @@ export function DiagnosticsPage() {
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h3 className="font-semibold text-[#172B3A]">{r.diagnosticTestId?.name || 'Diagnostic Test'}</h3>
-                <p className="text-xs text-[#667780]">{r.providerName} Ã¢â‚¬Â¢ {r.city}</p>
+                <p className="text-xs text-[#667780]">{r.providerName} • {r.city}</p>
               </div>
               <ProvenanceBadge status={r.pricingType} />
             </div>
-            <p className="mt-3 text-lg font-bold text-[#0AA58F]">
-              {formatINR(r.minimumPrice)} Ã¢â‚¬â€œ {formatINR(r.maximumPrice)}
+            <p className="mt-3 text-lg font-bold text-[#0AA58F] tabular-nums">
+              {formatINR(r.minimumPrice)} – {formatINR(r.maximumPrice)}
             </p>
           </Card>
         ))}

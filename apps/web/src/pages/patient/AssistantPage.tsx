@@ -44,6 +44,7 @@ import {
   Button,
   ErrorState,
   GlassChatBubble,
+  GlassDrawer,
   formatINR,
 } from '../../components/ui';
 import { MarkdownMessage } from '../../components/ui/MarkdownMessage';
@@ -121,6 +122,7 @@ export function AssistantPage() {
   const [languageHint, setLanguageHint] = useState<'auto' | 'english' | 'hindi' | 'hinglish'>('auto');
   const [error, setError] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [selectedHospital, setSelectedHospital] = useState<AiHospitalResultCard | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
   const [localMessages, setLocalMessages] = useState<DraftAssistantMessage[]>([]);
   const [liveContext, setLiveContext] = useState<ConversationContextState>({});
@@ -612,9 +614,14 @@ export function AssistantPage() {
                         </p>
                         <div className="grid gap-2 sm:grid-cols-2">
                           {m.hospitalResults!.map((h) => (
-                            <div key={h.id} className="rounded-2xl border border-[#172B3A]/8 bg-[#F8FBFA] p-3 text-xs">
+                            <button
+                              key={h.id}
+                              type="button"
+                              onClick={() => setSelectedHospital(h)}
+                              className="group rounded-2xl border border-[#172B3A]/8 bg-[#F8FBFA] p-3 text-left text-xs transition-all hover:border-[#0AA58F]/40 hover:bg-white hover:shadow-sm cursor-pointer"
+                            >
                               <div className="flex items-start justify-between gap-2">
-                                <p className="font-bold text-[#172B3A]">{h.name}</p>
+                                <p className="font-bold text-[#172B3A] group-hover:text-[#087B70]">{h.name}</p>
                                 {tierBadge(h.affordabilityTier)}
                               </div>
                               <p className="mt-0.5 text-[#667780]">
@@ -625,22 +632,28 @@ export function AssistantPage() {
                                   Est. {formatINR(h.estimatedMinCost)} – {formatINR(h.estimatedMaxCost)}
                                 </p>
                               )}
-                              <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                                <Badge tone={h.verificationStatus === 'VERIFIED' ? 'success' : 'warning'}>
-                                  {h.verificationStatus.replace(/_/g, ' ')}
-                                </Badge>
-                                {h.directionsUrl && (
-                                  <a
-                                    href={h.directionsUrl}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="font-semibold text-[#087B70] hover:underline"
-                                  >
-                                    Directions ↗
-                                  </a>
-                                )}
+                              <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <Badge tone={h.verificationStatus === 'VERIFIED' ? 'success' : 'warning'}>
+                                    {h.verificationStatus.replace(/_/g, ' ')}
+                                  </Badge>
+                                  {h.directionsUrl && (
+                                    <a
+                                      href={h.directionsUrl}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="font-semibold text-[#087B70] hover:underline"
+                                    >
+                                      Directions ↗
+                                    </a>
+                                  )}
+                                </div>
+                                <span className="text-[10px] font-semibold text-[#0AA58F] group-hover:underline">
+                                  View details →
+                                </span>
                               </div>
-                            </div>
+                            </button>
                           ))}
                         </div>
                       </div>
@@ -819,6 +832,129 @@ export function AssistantPage() {
           </form>
         </section>
       </div>
+
+      {/* Complete Hospital Details Drawer inside Chat */}
+      <GlassDrawer
+        open={Boolean(selectedHospital)}
+        onClose={() => setSelectedHospital(null)}
+        title={selectedHospital?.name || 'Hospital Details'}
+      >
+        {selectedHospital && (
+          <div className="space-y-4 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone={selectedHospital.verificationStatus === 'VERIFIED' ? 'success' : 'warning'}>
+                {selectedHospital.verificationStatus.replace(/_/g, ' ')}
+              </Badge>
+              <Badge tone="info">{selectedHospital.hospitalType.replace(/_/g, ' ')}</Badge>
+              {selectedHospital.emergencyAvailable && <Badge tone="danger">24x7 Emergency</Badge>}
+              {tierBadge(selectedHospital.affordabilityTier)}
+            </div>
+
+            {selectedHospital.estimatedMinCost != null && selectedHospital.estimatedMaxCost != null && (
+              <div className="rounded-2xl border border-[#C8E7E5] bg-[#EFFAF6] p-4">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#087B70]">
+                  Estimated Cost Range
+                </p>
+                <p className="mt-1 text-2xl font-extrabold text-[#172B3A] tabular-nums">
+                  {formatINR(selectedHospital.estimatedMinCost)} – {formatINR(selectedHospital.estimatedMaxCost)}
+                </p>
+                <p className="mt-1 text-xs text-[#667780]">
+                  {selectedHospital.treatmentName || 'Listed procedure'}
+                  {selectedHospital.roomCategory ? ` • ${selectedHospital.roomCategory.replace(/_/g, ' ')}` : ''}
+                </p>
+              </div>
+            )}
+
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-[#667780]">Address</p>
+              <p className="mt-1 flex items-start gap-1.5 text-[#182B35]">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#0AA58F]" />
+                <span>
+                  {selectedHospital.address}
+                  {selectedHospital.locality ? `, ${selectedHospital.locality}` : ''}, {selectedHospital.city}, {selectedHospital.state}
+                </span>
+              </p>
+            </div>
+
+            {selectedHospital.phone && (
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#667780]">Phone</p>
+                <a
+                  href={`tel:${selectedHospital.phone}`}
+                  className="mt-1 inline-flex items-center gap-1.5 font-semibold text-[#087B70] hover:underline"
+                >
+                  <PhoneCall className="h-4 w-4" />
+                  {selectedHospital.phone}
+                </a>
+              </div>
+            )}
+
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-[#667780]">Specialties</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {selectedHospital.specialties.length > 0 ? (
+                  selectedHospital.specialties.map((s) => (
+                    <Badge key={s} tone="teal">{s}</Badge>
+                  ))
+                ) : (
+                  <span className="text-xs text-[#667780]">Not listed</span>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-[#667780]">Facilities</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {selectedHospital.facilities.length > 0 ? (
+                  selectedHospital.facilities.map((f) => <Badge key={f}>{f}</Badge>)
+                ) : (
+                  <span className="text-xs text-[#667780]">Not listed</span>
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-[#172B3A]/8 bg-[#F8FBFA] p-3 text-xs text-[#667780]">
+              <p>
+                <strong>Source:</strong> {selectedHospital.sourceName}
+              </p>
+              {selectedHospital.lastVerifiedAt && (
+                <p className="mt-0.5">
+                  <strong>Last Verified:</strong>{' '}
+                  {new Date(selectedHospital.lastVerifiedAt).toLocaleDateString()}
+                </p>
+              )}
+              {(selectedHospital.missingInformation ?? []).length > 0 && (
+                <p className="mt-1.5">
+                  <strong>Notes:</strong> {selectedHospital.missingInformation!.join(' • ')}
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-2 pt-2">
+              <Button
+                className="flex-1"
+                onClick={() => {
+                  const name = selectedHospital.name;
+                  setSelectedHospital(null);
+                  void sendMessage(`Tell me more about ${name}, its facilities, estimated costs, and what I should confirm before visiting.`);
+                }}
+              >
+                <Sparkles className="h-4 w-4" /> Ask AI About This
+              </Button>
+              {selectedHospital.directionsUrl && (
+                <a
+                  href={selectedHospital.directionsUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center justify-center gap-1 rounded-full border border-[#172B3A]/10 bg-white px-4 py-2.5 text-sm font-semibold text-[#172B3A] hover:bg-[#EFFAF6]"
+                >
+                  Directions ↗
+                </a>
+              )}
+            </div>
+          </div>
+        )}
+      </GlassDrawer>
     </PatientLayout>
   );
 }
