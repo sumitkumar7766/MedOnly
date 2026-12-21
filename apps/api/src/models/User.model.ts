@@ -27,6 +27,8 @@ export interface IUser extends Document {
   isEmailVerified: boolean;
   isPhoneVerified: boolean;
   isActive: boolean;
+  failedLoginAttempts?: number;
+  lockUntil?: Date | null;
   notificationPreferences: NotificationPreferences;
   createdAt: Date;
   updatedAt: Date;
@@ -57,7 +59,14 @@ const userSchema = new Schema<IUser>(
     },
     phone: { type: String, trim: true, maxlength: 20 },
     passwordHash: { type: String, required: true, select: false },
-    role: { type: String, enum: ['PATIENT', 'ADMIN'], default: 'PATIENT', index: true },
+    role: {
+      type: String,
+      enum: ['PATIENT', 'HOSPITAL_ADMIN', 'HOSPITAL_STAFF', 'ADMIN'],
+      default: 'PATIENT',
+      index: true,
+    },
+    failedLoginAttempts: { type: Number, default: 0, select: false },
+    lockUntil: { type: Date, default: null, select: false },
     adminRole: {
       type: String,
       enum: [

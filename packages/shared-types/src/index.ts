@@ -25,7 +25,22 @@ export interface PaginatedData<T> {
 // ============================================================================
 // Authentication & User Management
 // ============================================================================
-export type UserRole = 'PATIENT' | 'ADMIN';
+export type UserRole = 'PATIENT' | 'HOSPITAL_ADMIN' | 'HOSPITAL_STAFF' | 'ADMIN';
+export type HospitalMembershipRole =
+  | 'HOSPITAL_ADMIN'
+  | 'HOSPITAL_MANAGER'
+  | 'HOSPITAL_DATA_MANAGER'
+  | 'HOSPITAL_VIEWER';
+export type HospitalApplicationStatus =
+  | 'DRAFT'
+  | 'EMAIL_VERIFICATION_PENDING'
+  | 'MOBILE_VERIFICATION_PENDING'
+  | 'SUBMITTED'
+  | 'UNDER_REVIEW'
+  | 'NEEDS_CORRECTION'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'SUSPENDED';
 export type Gender = 'MALE' | 'FEMALE' | 'OTHER' | 'PREFER_NOT_TO_SAY';
 
 export interface NotificationPreferences {

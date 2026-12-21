@@ -102,7 +102,7 @@ export function HospitalsPage() {
           <input
             value={city}
             onChange={(e) => setCity(e.target.value)}
-            placeholder="City (e.g., Indore)"
+            placeholder="City (e.g., Bhopal)"
             className="rounded-full border border-[#172B3A]/10 bg-white/85 px-4 py-2 text-sm text-[#182B35] focus:border-[#0AA58F] focus:outline-none"
           />
           <input
