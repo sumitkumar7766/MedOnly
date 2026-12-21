@@ -22,10 +22,10 @@ import { useMobileAuth } from '../../context/AuthContext';
 import { AmbientBackdrop, MedButton, MedCard, ScreenHeader, mColors } from '../../components/ui';
 
 const MENU = [
-  { label: 'Treatment Cost Estimator', icon: 'calculator-outline' as const, route: '/costs', bg: mColors.goldBg, color: mColors.gold },
-  { label: 'Medical Bill Analyzer', icon: 'document-text-outline' as const, route: '/bills', bg: mColors.blueBg, color: mColors.blue },
-  { label: 'Medicine Price Optimizer', icon: 'bandage-outline' as const, route: '/medicines', bg: mColors.purpleBg, color: mColors.purple },
-  { label: 'Healthcare Budget', icon: 'wallet-outline' as const, route: '/budget', bg: mColors.greenBg, color: mColors.green },
+  { labelKey: 'cost.title', icon: 'calculator-outline' as const, route: '/costs', bg: mColors.goldBg, color: mColors.gold },
+  { labelKey: 'bills.title', icon: 'document-text-outline' as const, route: '/bills', bg: mColors.blueBg, color: mColors.blue },
+  { labelKey: 'medicines.title', icon: 'bandage-outline' as const, route: '/medicines', bg: mColors.purpleBg, color: mColors.purple },
+  { labelKey: 'budget.title', icon: 'wallet-outline' as const, route: '/budget', bg: mColors.greenBg, color: mColors.green },
 ];
 
 export default function ProfileTab() {
@@ -58,7 +58,7 @@ export default function ProfileTab() {
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
       <AmbientBackdrop />
-      <ScreenHeader title="Profile" showBack={false} />
+      <ScreenHeader title={t('nav.profileSaved')} showBack={false} />
       <ScrollView contentContainerStyle={s.container} showsVerticalScrollIndicator={false}>
         <MedCard>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
@@ -139,21 +139,21 @@ export default function ProfileTab() {
         <MedCard style={{ paddingVertical: 6 }}>
           {MENU.map((m, idx) => (
             <TouchableOpacity
-              key={m.label}
+              key={m.labelKey}
               style={[s.row, idx < MENU.length - 1 && s.rowBorder]}
               onPress={() => router.push(m.route as never)}
             >
               <View style={[s.rowIcon, { backgroundColor: m.bg }]}>
                 <Ionicons name={m.icon} size={18} color={m.color} />
               </View>
-              <Text style={s.rowLabel}>{m.label}</Text>
+              <Text style={s.rowLabel}>{t(m.labelKey)}</Text>
               <Ionicons name="chevron-forward" size={18} color={mColors.muted} />
             </TouchableOpacity>
           ))}
         </MedCard>
 
         <MedButton
-          title="Sign Out"
+          title={t('common.signOut')}
           variant="danger"
           icon="log-out-outline"
           onPress={() => void handleLogout()}

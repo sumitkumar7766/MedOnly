@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Bookmark,
@@ -61,6 +62,7 @@ function toMarker(h: PatientHospitalItem): MapHospitalMarker {
 export function HospitalsPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [view, setView] = useState<'split' | 'map' | 'list'>('split');
   const [q, setQ] = useState('');
   const [city, setCity] = useState('Bhopal');
@@ -151,9 +153,9 @@ export function HospitalsPage() {
   return (
     <PatientLayout>
       <PageHeader
-        eyebrow="Citizen Portal • Interactive OpenStreetMap"
-        title="Find Hospitals & Map"
-        subtitle="Explore Bhopal healthcare facilities on the interactive map or list, compare up to 4 hospitals side by side, and save favorites."
+        eyebrow={t('nav.findHospitals')}
+        title={t('hospitals.title')}
+        subtitle={t('hospitals.subtitle')}
         action={
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex rounded-full border border-[#172B3A]/10 bg-white/80 p-1">
@@ -167,20 +169,20 @@ export function HospitalsPage() {
                   }`}
                 >
                   {mode === 'map' ? <MapIcon className="h-3.5 w-3.5" /> : mode === 'list' ? <List className="h-3.5 w-3.5" /> : null}
-                  {mode}
+                  {t(`hospitals.${mode}`)}
                 </button>
               ))}
             </div>
             <Link to="/patient/compare">
-              <Button variant="secondary" size="sm">Cost Compare</Button>
+              <Button variant="secondary" size="sm">{t('nav.compareHospitals')}</Button>
             </Link>
           </div>
         }
       />
 
       <div className="mb-4">
-        <Alert tone="warning" title="DEMO DATA — Synthetic hospital information and approximate coordinates">
-          Not verified real-world provider locations. Distances are straight-line distances (no live traffic routing configured).
+        <Alert tone="warning" title={t('common.demoNotice')}>
+          {t('hospitals.straightLineDistance')}
         </Alert>
       </div>
 
@@ -231,11 +233,11 @@ export function HospitalsPage() {
               24x7 Emergency
             </label>
             <Button type="button" variant="secondary" size="sm" onClick={handleUseMyLocation}>
-              <Crosshair className="h-3.5 w-3.5" /> Use My Location
+              <Crosshair className="h-3.5 w-3.5" /> {t('hospitals.useMyLocation')}
             </Button>
           </div>
           <Button variant="ghost" size="sm" onClick={clearFilters}>
-            <X className="h-3.5 w-3.5" /> Clear Filters
+            <X className="h-3.5 w-3.5" /> {t('common.clearFilters')}
           </Button>
         </div>
         {geoMsg && <p className="text-xs font-medium text-[#087B70]">{geoMsg}</p>}

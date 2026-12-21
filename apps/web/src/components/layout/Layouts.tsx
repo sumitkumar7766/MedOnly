@@ -190,29 +190,29 @@ const NAV_GROUPS = [
   {
     label: 'Navigate',
     items: [
-      { to: '/patient/dashboard', label: 'Overview', icon: LayoutDashboard },
-      { to: '/patient/assistant', label: 'AI Assistant', icon: Bot },
-      { to: '/patient/symptom-navigation', label: 'Symptom Guide', icon: Activity },
-      { to: '/patient/hospitals', label: 'Find Hospitals', icon: Building2 },
-      { to: '/patient/doctors', label: 'Find Doctors', icon: Stethoscope },
+      { to: '/patient/dashboard', labelKey: 'nav.overview', icon: LayoutDashboard },
+      { to: '/patient/assistant', labelKey: 'nav.aiAssistant', icon: Bot },
+      { to: '/patient/symptom-navigation', labelKey: 'nav.symptomGuide', icon: Activity },
+      { to: '/patient/hospitals', labelKey: 'nav.findHospitals', icon: Building2 },
+      { to: '/patient/doctors', labelKey: 'nav.findDoctors', icon: Stethoscope },
     ],
   },
   {
     label: 'Costs & Bills',
     items: [
-      { to: '/patient/cost-estimator', label: 'Cost Intelligence', icon: Calculator },
-      { to: '/patient/compare', label: 'Compare Hospitals', icon: GitCompare },
-      { to: '/patient/diagnostics', label: 'Diagnostics', icon: TestTubes },
-      { to: '/patient/bill-analyzer', label: 'Bill Analyzer', icon: FileSearch },
-      { to: '/patient/medicines', label: 'Medicine Optimizer', icon: Pill },
-      { to: '/patient/budget', label: 'Budget Planner', icon: Wallet },
+      { to: '/patient/cost-estimator', labelKey: 'nav.costIntelligence', icon: Calculator },
+      { to: '/patient/compare', labelKey: 'nav.compareHospitals', icon: GitCompare },
+      { to: '/patient/diagnostics', labelKey: 'nav.diagnostics', icon: TestTubes },
+      { to: '/patient/bill-analyzer', labelKey: 'nav.billAnalyzer', icon: FileSearch },
+      { to: '/patient/medicines', labelKey: 'nav.medicineOptimizer', icon: Pill },
+      { to: '/patient/budget', labelKey: 'nav.budgetPlanner', icon: Wallet },
     ],
   },
   {
     label: 'Account',
     items: [
-      { to: '/patient/notifications', label: 'Notifications', icon: Bell },
-      { to: '/patient/profile', label: 'Profile & Saved', icon: User },
+      { to: '/patient/notifications', labelKey: 'nav.notifications', icon: Bell },
+      { to: '/patient/profile', labelKey: 'nav.profileSaved', icon: User },
     ],
   },
 ];
@@ -290,7 +290,7 @@ export function PatientLayout({
                     <NavLink
                       key={item.to}
                       to={item.to}
-                      title={collapsed ? item.label : undefined}
+                      title={collapsed ? t(item.labelKey) : undefined}
                       onClick={() => setOpen(false)}
                       className={({ isActive }) =>
                         `flex items-center ${
@@ -303,7 +303,7 @@ export function PatientLayout({
                       }
                     >
                       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      {!collapsed && item.label}
+                      {!collapsed && t(item.labelKey)}
                     </NavLink>
                   );
                 })}
@@ -330,7 +330,7 @@ export function PatientLayout({
             className="flex w-full items-center justify-center gap-2 rounded-full px-3 py-2 text-xs font-semibold text-[#DC2626] transition-colors hover:bg-[#FEE2E2]/60 cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            {!collapsed && 'Sign Out'}
+            {!collapsed && t('common.signOut')}
           </button>
         </div>
       </aside>

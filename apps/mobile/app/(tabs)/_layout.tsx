@@ -1,4 +1,5 @@
 import { Tabs, useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { mColors } from '../../components/ui';
@@ -8,16 +9,16 @@ type TabRouteName = 'index' | 'discover' | 'assistant' | 'saved' | 'profile';
 const TAB_CONFIG: Record<
   TabRouteName,
   {
-    label: string;
+    labelKey: string;
     activeIcon: keyof typeof Ionicons.glyphMap;
     inactiveIcon: keyof typeof Ionicons.glyphMap;
   }
 > = {
-  index: { label: 'Home', activeIcon: 'home', inactiveIcon: 'home-outline' },
-  discover: { label: 'Explore', activeIcon: 'search', inactiveIcon: 'search-outline' },
-  assistant: { label: 'AI', activeIcon: 'sparkles', inactiveIcon: 'sparkles-outline' },
-  saved: { label: 'Saved', activeIcon: 'bookmark', inactiveIcon: 'bookmark-outline' },
-  profile: { label: 'Profile', activeIcon: 'person', inactiveIcon: 'person-outline' },
+  index: { labelKey: 'nav.overview', activeIcon: 'home', inactiveIcon: 'home-outline' },
+  discover: { labelKey: 'nav.findHospitals', activeIcon: 'search', inactiveIcon: 'search-outline' },
+  assistant: { labelKey: 'nav.aiAssistant', activeIcon: 'sparkles', inactiveIcon: 'sparkles-outline' },
+  saved: { labelKey: 'dashboard.savedHospitals', activeIcon: 'bookmark', inactiveIcon: 'bookmark-outline' },
+  profile: { labelKey: 'nav.profileSaved', activeIcon: 'person', inactiveIcon: 'person-outline' },
 };
 
 function MedOnlyTabBar({
@@ -27,6 +28,7 @@ function MedOnlyTabBar({
   state: { index: number; routes: Array<{ key: string; name: string }> };
   onNavigate: (name: string) => void;
 }) {
+  const { t: tr } = useTranslation();
   const visible = state.routes.filter((r) => r.name in TAB_CONFIG);
   return (
     <View style={t.wrap}>
@@ -51,7 +53,9 @@ function MedOnlyTabBar({
                   color={focused ? mColors.emerald : mColors.secondary}
                 />
               </View>
-              <Text style={[t.label, focused && t.labelActive]}>{cfg.label}</Text>
+              <Text style={[t.label, focused && t.labelActive]} numberOfLines={1}>
+                {tr(cfg.labelKey)}
+              </Text>
             </TouchableOpacity>
           );
         })}
