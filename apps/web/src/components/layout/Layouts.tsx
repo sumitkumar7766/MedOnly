@@ -7,6 +7,7 @@ import {
   Building2,
   Calculator,
   Calendar,
+  ChevronDown,
   ClipboardCheck,
   Database,
   FileSearch,
@@ -31,6 +32,7 @@ import {
   TestTubes,
   User,
   UserCog,
+  UserPlus,
   Users,
   Wallet,
   X,
@@ -64,7 +66,15 @@ export function MedOnlyLogo({ to = '/' }: { to?: string }) {
 
 export function PublicLayout({ children }: { children: ReactNode }) {
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [loginMenuOpen, setLoginMenuOpen] = useState(false);
   const { t } = useTranslation();
+
+  const portalLinks = [
+    { to: '/login?tab=patient', label: 'Patient Sign In', desc: 'Dashboard, reports & budgets', icon: User },
+    { to: '/login?tab=register', label: 'Create Account', desc: 'Start free as a patient', icon: UserPlus },
+    { to: '/login?tab=hospital', label: 'Hospital Portal', desc: 'Provider & staff login', icon: Building2 },
+    { to: '/login?tab=admin', label: 'Admin Console', desc: 'Authorized platform admins', icon: ShieldCheck },
+  ];
 
   return (
     <div className="relative flex min-h-screen flex-col">
@@ -76,10 +86,16 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       </div>
 
       {/* Floating Capsule Glass Navbar */}
-      <header className="sticky top-0 z-30 px-4 pt-3.5 sm:px-6 lg:px-8">
-        <div className="glass-navbar mx-auto flex max-w-7xl items-center justify-between rounded-full px-4 py-2.5 sm:px-6">
-          <MedOnlyLogo />
-          <nav className="hidden items-center gap-1.5 text-sm font-medium text-[#667780] md:flex" aria-label="Primary">
+      <header className="sticky top-0 z-30 px-3 pt-3 sm:px-6 lg:px-8">
+        <div className="glass-navbar mx-auto flex max-w-7xl items-center justify-between gap-4 rounded-full px-4 py-2 sm:px-5">
+          <div className="shrink-0">
+            <MedOnlyLogo />
+          </div>
+
+          <nav
+            className="hidden items-center gap-1 whitespace-nowrap text-sm font-medium text-[#667780] lg:flex"
+            aria-label="Primary"
+          >
             <GlassDropdown
               label="Features"
               items={[
@@ -87,12 +103,23 @@ export function PublicLayout({ children }: { children: ReactNode }) {
                 { label: 'Find Hospitals & Doctors', description: 'Source-verified directory search', to: '/patient/hospitals' },
                 { label: 'Cost Intelligence', description: 'Transparent room-matched ranges', to: '/patient/cost-estimator' },
                 { label: 'Medical Bill Analyzer', description: 'Deterministic checks & review flags', to: '/patient/bill-analyzer' },
+                { label: 'Report Simplifier', description: 'Simple-language lab & scan insights', to: '/patient/report-simplifier' },
                 { label: 'Medicine Optimizer', description: 'Strict equivalence price comparisons', to: '/patient/medicines' },
                 { label: 'Budget Planner', description: 'Planned vs actual expense tracking', to: '/patient/budget' },
               ]}
             />
-            <a href="#how-it-works" className="rounded-full px-3 py-1.5 transition-colors hover:bg-white/75 hover:text-[#0AA58F]">How It Works</a>
-            <a href="#cost-intelligence" className="rounded-full px-3 py-1.5 transition-colors hover:bg-white/75 hover:text-[#0AA58F]">Cost Intelligence</a>
+            <a
+              href="#how-it-works"
+              className="whitespace-nowrap rounded-full px-3.5 py-1.5 transition-colors hover:bg-white/75 hover:text-[#0AA58F]"
+            >
+              How It Works
+            </a>
+            <a
+              href="#cost-intelligence"
+              className="whitespace-nowrap rounded-full px-3.5 py-1.5 transition-colors hover:bg-white/75 hover:text-[#0AA58F]"
+            >
+              Cost Intelligence
+            </a>
             <GlassDropdown
               label="Resources"
               items={[
@@ -101,57 +128,106 @@ export function PublicLayout({ children }: { children: ReactNode }) {
                 { label: 'Diagnostic Prices', description: 'Sourced lab & imaging ranges', to: '/patient/diagnostics' },
               ]}
             />
-            <a href="#about" className="rounded-full px-3 py-1.5 transition-colors hover:bg-white/75 hover:text-[#0AA58F]">About</a>
+            <a
+              href="#about"
+              className="whitespace-nowrap rounded-full px-3.5 py-1.5 transition-colors hover:bg-white/75 hover:text-[#0AA58F]"
+            >
+              About
+            </a>
           </nav>
-          <div className="hidden items-center gap-1.5 md:flex">
+
+          <div className="hidden shrink-0 items-center gap-2 lg:flex">
             <LanguageSwitcher />
-            <Link
-              to="/login?tab=hospital"
-              className="rounded-full px-3 py-1.5 text-xs font-semibold text-[#667780] transition-colors hover:bg-white hover:text-[#0AA58F]"
-            >
-              Hospital Portal
-            </Link>
-            <Link
-              to="/login?tab=admin"
-              className="rounded-full px-3 py-1.5 text-xs font-semibold text-[#667780] transition-colors hover:bg-white hover:text-[#0AA58F]"
-            >
-              Admin Console
-            </Link>
-            <Link
-              to="/login?tab=patient"
-              className="rounded-full px-3.5 py-2 text-sm font-semibold text-[#172B3A] transition-colors hover:bg-white"
-            >
-              Patient Sign In
-            </Link>
-            <Link
-              to="/login?tab=register"
-              className="bg-teal-gradient rounded-full px-4 py-2 text-sm font-semibold text-white shadow-[0_8px_18px_-8px_rgba(10,165,143,0.65)] transition-all hover:brightness-105"
-            >
-              Create Account
-            </Link>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setLoginMenuOpen((o) => !o)}
+                onKeyDown={(e) => e.key === 'Escape' && setLoginMenuOpen(false)}
+                aria-expanded={loginMenuOpen}
+                aria-haspopup="menu"
+                className="bg-teal-gradient inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-5 py-2 text-sm font-semibold text-white shadow-[0_8px_18px_-8px_rgba(10,165,143,0.65)] transition-all hover:brightness-105 cursor-pointer"
+              >
+                {t('common.signIn')}
+                <ChevronDown className={`h-4 w-4 transition-transform ${loginMenuOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {loginMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setLoginMenuOpen(false)}
+                    aria-hidden="true"
+                  />
+                  <div
+                    role="menu"
+                    className="glass-card-strong absolute right-0 top-[calc(100%+10px)] z-50 w-64 overflow-hidden p-1.5 shadow-xl"
+                  >
+                    {portalLinks.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <Link
+                          key={item.to}
+                          to={item.to}
+                          role="menuitem"
+                          onClick={() => setLoginMenuOpen(false)}
+                          className="flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-[#EFFAF6]"
+                        >
+                          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#DDF8EE] text-[#087B70]">
+                            <Icon className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-[#172B3A]">{item.label}</p>
+                            <p className="truncate text-[11px] text-[#667780]">{item.desc}</p>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setMobileMenu((s) => !s)}
-            className="rounded-full p-2 text-[#667780] hover:bg-white md:hidden"
-            aria-label="Toggle menu"
-          >
-            {mobileMenu ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+
+          <div className="flex shrink-0 items-center gap-1.5 lg:hidden">
+            <LanguageSwitcher />
+            <button
+              type="button"
+              onClick={() => setMobileMenu((s) => !s)}
+              className="rounded-full p-2 text-[#172B3A] hover:bg-white cursor-pointer"
+              aria-label="Toggle menu"
+            >
+              {mobileMenu ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
 
         {mobileMenu && (
-          <div className="glass-card-strong mx-auto mt-2 max-w-7xl p-4 md:hidden">
-            <div className="flex flex-col gap-1.5 text-sm font-medium text-[#172B3A]">
+          <div className="glass-card-strong mx-auto mt-2 max-w-7xl p-4 lg:hidden">
+            <div className="flex flex-col gap-1 text-sm font-medium text-[#172B3A]">
               <a href="#features" onClick={() => setMobileMenu(false)} className="rounded-xl px-3 py-2 hover:bg-[#EFFAF6]">Features</a>
               <a href="#how-it-works" onClick={() => setMobileMenu(false)} className="rounded-xl px-3 py-2 hover:bg-[#EFFAF6]">How It Works</a>
               <a href="#cost-intelligence" onClick={() => setMobileMenu(false)} className="rounded-xl px-3 py-2 hover:bg-[#EFFAF6]">Cost Intelligence</a>
               <a href="#about" onClick={() => setMobileMenu(false)} className="rounded-xl px-3 py-2 hover:bg-[#EFFAF6]">About</a>
-              <div className="mt-2 grid grid-cols-2 gap-2 border-t border-[#172B3A]/8 pt-3 text-xs">
-                <Link to="/login?tab=patient" onClick={() => setMobileMenu(false)} className="rounded-full border border-[#172B3A]/10 bg-white py-2 text-center font-semibold">Patient Sign In</Link>
-                <Link to="/login?tab=register" onClick={() => setMobileMenu(false)} className="bg-teal-gradient rounded-full py-2 text-center font-semibold text-white">Create Account</Link>
-                <Link to="/login?tab=hospital" onClick={() => setMobileMenu(false)} className="rounded-full border border-[#172B3A]/10 bg-white py-2 text-center font-semibold text-[#087B70]">Hospital Portal</Link>
-                <Link to="/login?tab=admin" onClick={() => setMobileMenu(false)} className="rounded-full border border-[#172B3A]/10 bg-white py-2 text-center font-semibold text-[#172B3A]">Admin Console</Link>
+              <div className="mt-2 border-t border-[#172B3A]/8 pt-3">
+                <p className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-[#899AA3]">
+                  Login &amp; Portals
+                </p>
+                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                  {portalLinks.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        onClick={() => setMobileMenu(false)}
+                        className="flex items-center gap-2.5 rounded-xl border border-[#172B3A]/10 bg-white px-3 py-2.5 text-xs font-bold text-[#172B3A] hover:border-[#0AA58F]"
+                      >
+                        <Icon className="h-4 w-4 text-[#0AA58F]" />
+                        {item.label}
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </div>
