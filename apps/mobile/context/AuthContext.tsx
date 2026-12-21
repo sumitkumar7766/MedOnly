@@ -13,6 +13,7 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>;
   register: (fullName: string, email: string, password: string, phone?: string) => Promise<void>;
   logout: () => Promise<void>;
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -20,6 +21,15 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function MobileAuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<PublicUser | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const refreshUser = useCallback(async () => {
+    try {
+      const data = await mobileApiRequest<{ user: PublicUser }>('/auth/me');
+      setUser(data.user);
+    } catch {
+      // leave user unchanged on transient offline error
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -84,7 +94,7 @@ export function MobileAuthProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

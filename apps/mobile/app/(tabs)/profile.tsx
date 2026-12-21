@@ -1,8 +1,19 @@
-import React from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import {
+  checkBackendHealth,
+  getApiBaseUrl,
+  type BackendHealthStatus,
+} from '../../services/api';
 import { useMobileAuth } from '../../context/AuthContext';
 import { AmbientBackdrop, MedButton, MedCard, ScreenHeader, mColors } from '../../components/ui';
 
@@ -16,6 +27,11 @@ const MENU = [
 export default function ProfileTab() {
   const { user, logout } = useMobileAuth();
   const router = useRouter();
+  const [health, setHealth] = useState<BackendHealthStatus | null>(null);
+
+  useEffect(() => {
+    void checkBackendHealth().then(setHealth);
+  }, []);
 
   const handleLogout = async () => {
     await logout();
@@ -42,6 +58,32 @@ export default function ProfileTab() {
               </View>
             </View>
           </View>
+        </MedCard>
+
+        {/* Live Backend Connection Card */}
+        <MedCard>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={s.sectionInline}>Backend Connection</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <View
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: 4,
+                  backgroundColor: health?.online ? mColors.green : mColors.danger,
+                }}
+              />
+              <Text style={{ fontSize: 11.5, fontWeight: '700', color: health?.online ? mColors.green : mColors.danger }}>
+                {health?.online ? 'Connected' : 'Offline'}
+              </Text>
+            </View>
+          </View>
+          <Text style={s.connMeta} numberOfLines={1}>{getApiBaseUrl()}</Text>
+          {health?.online && (
+            <Text style={s.connMeta}>
+              DB: {health.dbConnected ? 'Online' : 'Down'} • AI: {health.aiConfigured ? `${health.aiProvider} (${health.aiModel})` : 'Unconfigured'}
+            </Text>
+          )}
         </MedCard>
 
         <Text style={s.section}>Healthcare Tools</Text>
@@ -97,6 +139,8 @@ const s = StyleSheet.create({
   },
   roleText: { fontSize: 10.5, fontWeight: '700', color: mColors.emerald },
   section: { fontSize: 13, fontWeight: '700', color: mColors.secondary, marginVertical: 10, marginLeft: 4 },
+  sectionInline: { fontSize: 14, fontWeight: '700', color: mColors.ink },
+  connMeta: { fontSize: 11.5, color: mColors.secondary, marginTop: 5 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   rowBorder: { borderBottomWidth: 1, borderBottomColor: mColors.border },
   rowIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
