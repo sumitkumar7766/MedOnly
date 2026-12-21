@@ -194,8 +194,8 @@ export function BillAnalyzerPage() {
                 <div className="grid gap-2 sm:grid-cols-[1fr_70px_90px_90px_auto]">
                   <input value={itemDesc} onChange={(e) => setItemDesc(e.target.value)} placeholder="Description (e.g., CBC Test)" className="rounded-2xl border border-[#172B3A]/10 px-2.5 py-2 text-xs" />
                   <input value={itemQty} onChange={(e) => setItemQty(e.target.value)} type="number" placeholder="Qty" className="rounded-2xl border border-[#172B3A]/10 px-2.5 py-2 text-xs" />
-                  <input value={itemUnit} onChange={(e) => setItemUnit(e.target.value)} type="number" placeholder="Unit â‚¹" className="rounded-2xl border border-[#172B3A]/10 px-2.5 py-2 text-xs" />
-                  <input value={itemTotal} onChange={(e) => setItemTotal(e.target.value)} type="number" placeholder="Total â‚¹" className="rounded-2xl border border-[#172B3A]/10 px-2.5 py-2 text-xs" />
+                  <input value={itemUnit} onChange={(e) => setItemUnit(e.target.value)} type="number" placeholder="Unit ₹" className="rounded-2xl border border-[#172B3A]/10 px-2.5 py-2 text-xs" />
+                  <input value={itemTotal} onChange={(e) => setItemTotal(e.target.value)} type="number" placeholder="Total ₹" className="rounded-2xl border border-[#172B3A]/10 px-2.5 py-2 text-xs" />
                   <Button size="sm" onClick={() => addItemMutation.mutate()} disabled={!itemDesc.trim()}>
                     <Plus className="h-3.5 w-3.5" /> Add
                   </Button>

@@ -85,7 +85,7 @@ export function BudgetPlannerPage() {
       <Card className="mb-6">
         <form onSubmit={handleCreate} className="grid gap-3 sm:grid-cols-[1fr_200px_auto] sm:items-end">
           <Input label="Budget Name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g., Family Annual Checkups" required />
-          <Input label="Planned Amount (â‚¹)" type="number" min="0" value={plannedAmount} onChange={(e) => setPlannedAmount(e.target.value)} required />
+          <Input label="Planned Amount (₹)" type="number" min="0" value={plannedAmount} onChange={(e) => setPlannedAmount(e.target.value)} required />
           <Button type="submit" loading={createBudget.isPending}><Plus className="h-4 w-4" /> Create</Button>
         </form>
       </Card>
@@ -104,7 +104,7 @@ export function BudgetPlannerPage() {
                 <div>
                   <h3 className="text-base font-semibold text-[#172B3A]">{b.budgetName}</h3>
                   <p className="text-xs text-[#667780]">
-                    Spent {formatINR(b.totalActualExpenses)} of {formatINR(b.plannedAmount)} â€¢ Remaining {formatINR(b.remainingBudget)}
+                    Spent {formatINR(b.totalActualExpenses)} of {formatINR(b.plannedAmount)} • Remaining {formatINR(b.remainingBudget)}
                   </p>
                 </div>
                 <button
@@ -141,7 +141,7 @@ export function BudgetPlannerPage() {
                     <option value="MEDICINES">Medicines</option>
                     <option value="OTHER">Other</option>
                   </select>
-                  <input type="number" min="0" value={expAmount} onChange={(e) => setExpAmount(e.target.value)} placeholder="Amount (â‚¹)" className="rounded-2xl border border-[#172B3A]/10 px-3 py-2 text-sm" />
+                  <input type="number" min="0" value={expAmount} onChange={(e) => setExpAmount(e.target.value)} placeholder="Amount (₹)" className="rounded-2xl border border-[#172B3A]/10 px-3 py-2 text-sm" />
                   <Button size="sm" onClick={() => addExpense.mutate(b.id)} loading={addExpense.isPending}>Add Expense</Button>
                 </div>
               ) : (
