@@ -164,6 +164,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
               <ul className="mt-3 space-y-2 text-sm text-[#667780]">
                 <li><Link to="/login" className="hover:text-[#0AA58F]">Patient Sign In</Link></li>
                 <li><Link to="/register" className="hover:text-[#0AA58F]">Create Account</Link></li>
+                <li><Link to="/hospital" className="hover:text-[#0AA58F]">Hospital Portal</Link></li>
                 <li><Link to="/admin/login" className="hover:text-[#0AA58F]">Admin Console</Link></li>
               </ul>
             </div>
@@ -424,6 +425,7 @@ const ADMIN_NAV_GROUPS = [
       { to: '/admin/dashboard', label: 'Dashboard & Health', icon: LayoutDashboard },
       { to: '/admin/patients', label: 'Patients & Users', icon: Users },
       { to: '/admin/verification', label: 'Verification Queue', icon: ClipboardCheck },
+      { to: '/admin/hospital-applications', label: 'Hospital Applications', icon: Building2 },
     ],
   },
   {

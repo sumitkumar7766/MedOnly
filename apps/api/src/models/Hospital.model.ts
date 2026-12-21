@@ -4,10 +4,19 @@ import type { DataProvenance, GeoLocation, HospitalType } from '@medonly/shared-
 export interface IHospital extends Document {
   name: string;
   hospitalType: HospitalType;
+  ownershipType?: 'GOVERNMENT' | 'PRIVATE' | 'TRUST_NON_PROFIT' | 'OTHER';
+  facilityCategory?: string;
+  yearEstablished?: number | null;
+  description?: string;
+  bedCount?: number | null;
+  branchCount?: number | null;
   address: string;
   locality?: string;
+  landmark?: string;
+  district?: string;
   city: string;
   state: string;
+  country?: string;
   pincode?: string;
   location?: GeoLocation;
   specialties: string[];
@@ -16,6 +25,8 @@ export interface IHospital extends Document {
   phone?: string;
   website?: string;
   verifiedRating?: number | null;
+  publicationStatus?: 'DRAFT' | 'PUBLISHED' | 'UNPUBLISHED';
+  profileViews?: number;
   provenance: DataProvenance;
   isActive: boolean;
   createdAt: Date;
@@ -54,10 +65,23 @@ const hospitalSchema = new Schema<IHospital>(
       required: true,
       index: true,
     },
+    ownershipType: {
+      type: String,
+      enum: ['GOVERNMENT', 'PRIVATE', 'TRUST_NON_PROFIT', 'OTHER'],
+      default: 'PRIVATE',
+    },
+    facilityCategory: { type: String, trim: true },
+    yearEstablished: { type: Number, min: 1800, max: 2100, default: null },
+    description: { type: String, trim: true, maxlength: 2000 },
+    bedCount: { type: Number, min: 0, default: null },
+    branchCount: { type: Number, min: 1, default: 1 },
     address: { type: String, required: true, trim: true },
     locality: { type: String, trim: true },
+    landmark: { type: String, trim: true },
+    district: { type: String, trim: true, default: 'Bhopal' },
     city: { type: String, required: true, trim: true, index: true },
     state: { type: String, required: true, trim: true },
+    country: { type: String, trim: true, default: 'India' },
     pincode: { type: String, trim: true, index: true },
     location: {
       type: { type: String, enum: ['Point'] },
@@ -69,6 +93,13 @@ const hospitalSchema = new Schema<IHospital>(
     phone: { type: String, trim: true },
     website: { type: String, trim: true },
     verifiedRating: { type: Number, min: 0, max: 5, default: null },
+    publicationStatus: {
+      type: String,
+      enum: ['DRAFT', 'PUBLISHED', 'UNPUBLISHED'],
+      default: 'PUBLISHED',
+      index: true,
+    },
+    profileViews: { type: Number, default: 0, min: 0 },
     provenance: { type: provenanceSchema, required: true },
     isActive: { type: Boolean, default: true, index: true },
   },

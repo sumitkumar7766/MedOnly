@@ -89,7 +89,10 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const page = Math.max(Number(req.query.page || 1), 1);
     const limit = Math.min(Math.max(Number(req.query.limit || 20), 1), 50);
-    const filter: Record<string, unknown> = { isActive: true };
+    const filter: Record<string, unknown> = {
+      isActive: true,
+      publicationStatus: { $nin: ['DRAFT', 'UNPUBLISHED'] },
+    };
 
     if (req.query.q && typeof req.query.q === 'string') {
       const rx = new RegExp(req.query.q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');

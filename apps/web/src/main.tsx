@@ -47,6 +47,22 @@ import {
   AdminAuditLogsPage,
   AdminSettingsPage,
 } from './pages/admin/AdminSystemPages';
+import { AdminHospitalApplicationsPage } from './pages/admin/AdminHospitalApplicationsPage';
+import {
+  HospitalInviteAcceptPage,
+  HospitalPortalLandingPage,
+  HospitalRegisterPage,
+  HospitalStatusPage,
+  HospitalVerifyPage,
+} from './pages/hospital/HospitalOnboardingPages';
+import {
+  HospitalDashboardPage,
+  HospitalForgotPasswordPage,
+  HospitalLoginPage,
+  HospitalProfilePage,
+  HospitalResetPasswordPage,
+  HospitalStaffPage,
+} from './pages/hospital/HospitalAuthAndPortalPages';
 import './styles/index.css';
 
 const queryClient = new QueryClient({
@@ -98,7 +114,21 @@ export function App() {
             <Route path="/admin/administrators" element={<AdminRoute><AdminAdministratorsPage /></AdminRoute>} />
             <Route path="/admin/audit-logs" element={<AdminRoute><AdminAuditLogsPage /></AdminRoute>} />
             <Route path="/admin/settings" element={<AdminRoute><AdminSettingsPage /></AdminRoute>} />
+            <Route path="/admin/hospital-applications" element={<AdminRoute><AdminHospitalApplicationsPage /></AdminRoute>} />
             <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+
+            {/* Hospital Portal Routes */}
+            <Route path="/hospital" element={<HospitalPortalLandingPage />} />
+            <Route path="/hospital/register" element={<HospitalRegisterPage />} />
+            <Route path="/hospital/verify" element={<HospitalVerifyPage />} />
+            <Route path="/hospital/login" element={<HospitalLoginPage />} />
+            <Route path="/hospital/forgot-password" element={<HospitalForgotPasswordPage />} />
+            <Route path="/hospital/reset-password" element={<HospitalResetPasswordPage />} />
+            <Route path="/hospital/status" element={<HospitalStatusPage />} />
+            <Route path="/hospital/invite/accept" element={<HospitalInviteAcceptPage />} />
+            <Route path="/hospital/dashboard" element={<HospitalDashboardPage />} />
+            <Route path="/hospital/profile" element={<HospitalProfilePage />} />
+            <Route path="/hospital/staff" element={<HospitalStaffPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>

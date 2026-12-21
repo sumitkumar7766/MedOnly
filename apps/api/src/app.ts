@@ -11,6 +11,10 @@ import { usersRouter } from './modules/users/user.routes';
 import { notificationsRouter } from './modules/notifications/notification.routes';
 import { aiRouter } from './modules/ai/ai.routes';
 import { hospitalsRouter } from './modules/hospitals/hospital.routes';
+import {
+  hospitalPortalRouter,
+  hospitalRegistrationRouter,
+} from './modules/hospitalPortal/hospitalPortal.routes';
 import { doctorsRouter } from './modules/doctors/doctor.routes';
 import { savedItemsRouter } from './modules/saved/saved.routes';
 import { costsRouter } from './modules/costs/cost.routes';
@@ -70,7 +74,9 @@ export function createApp() {
   app.use(`${env.API_PREFIX}/users`, usersRouter);
   app.use(`${env.API_PREFIX}/notifications`, notificationsRouter);
   app.use(`${env.API_PREFIX}/ai`, aiRouter);
+  app.use(`${env.API_PREFIX}/hospitals`, hospitalRegistrationRouter);
   app.use(`${env.API_PREFIX}/hospitals`, hospitalsRouter);
+  app.use(`${env.API_PREFIX}/hospital`, hospitalPortalRouter);
   app.use(`${env.API_PREFIX}/doctors`, doctorsRouter);
   app.use(`${env.API_PREFIX}/users/me/saved-items`, savedItemsRouter);
   app.use(`${env.API_PREFIX}`, costsRouter);

@@ -1,3 +1,6 @@
+import fs from 'fs/promises';
+import path from 'path';
+import mongoose from 'mongoose';
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { authenticate } from '../../middleware/authenticate';
@@ -24,6 +27,11 @@ import { MessageModel } from '../../models/Message.model';
 import { NotificationModel } from '../../models/Notification.model';
 import { AdminAuditLogModel } from '../../models/AdminAuditLog.model';
 import { PlatformSettingModel } from '../../models/PlatformSetting.model';
+import {
+  HospitalApplicationModel,
+  HospitalAuditLogModel,
+  HospitalDocumentModel,
+} from '../../models/HospitalPortal.model';
 import { hashPassword } from '../../utils/password';
 import { AppError, sendSuccess } from '../../utils/apiResponse';
 import type { IntegrationStatusItem } from '@medonly/shared-types';
@@ -1287,6 +1295,269 @@ router.patch(
 
       await audit(req, 'UPDATE_SETTINGS', 'PlatformSetting', 'Updated global platform settings', settings._id.toString());
       sendSuccess(res, 200, 'Platform settings saved.', { settings });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// ============================================================================
+// 15. HOSPITAL ONBOARDING APPLICATIONS (Admin Verification Workflow)
+// ============================================================================
+const PRIVATE_HOSPITAL_DOC_DIR = path.resolve(process.cwd(), './storage/private-hospital-docs');
+
+router.get(
+  '/hospital-applications',
+  requirePermission('hospitals.verify'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const filter: Record<string, unknown> = {};
+      if (req.query.status && typeof req.query.status === 'string') {
+        filter.status = req.query.status;
+      }
+      if (req.query.q && typeof req.query.q === 'string') {
+        const rx = new RegExp(escapeRegex(req.query.q.trim()), 'i');
+        filter.$or = [{ applicationId: rx }, { 'representative.fullName': rx }, { 'representative.officialEmail': rx }];
+      }
+      const apps = await HospitalApplicationModel.find(filter)
+        .populate('hospitalId', 'name hospitalType city state locality pincode publicationStatus')
+        .sort({ updatedAt: -1 })
+        .limit(100)
+        .lean();
+
+      const items = await Promise.all(
+        apps.map(async (a) => {
+          const docCount = await HospitalDocumentModel.countDocuments({ applicationId: a._id });
+          return {
+            id: a._id.toString(),
+            applicationId: a.applicationId,
+            status: a.status,
+            emailVerified: a.emailVerified,
+            mobileVerified: a.mobileVerified,
+            documentCount: docCount,
+            representative: a.representative,
+            submittedAt: a.submittedAt,
+            createdAt: a.createdAt,
+            updatedAt: a.updatedAt,
+            hospital: a.hospitalId,
+          };
+        }),
+      );
+      sendSuccess(res, 200, 'Hospital applications retrieved.', { items });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.get(
+  '/hospital-applications/:id',
+  requirePermission('hospitals.verify'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const appDoc = await HospitalApplicationModel.findById(req.params.id)
+        .select('+internalNotes')
+        .populate('hospitalId')
+        .populate('submittedByUserId', 'fullName email phone isEmailVerified isPhoneVerified')
+        .lean();
+      if (!appDoc) throw new AppError(404, 'Hospital application not found.');
+
+      const documents = await HospitalDocumentModel.find({ applicationId: appDoc._id })
+        .select('documentType documentNumber issuingAuthority issueDate expiryDate originalFileName mimeType fileSize reviewStatus reviewNote createdAt')
+        .lean();
+
+      sendSuccess(res, 200, 'Hospital application detail retrieved.', {
+        application: { ...appDoc, id: appDoc._id.toString() },
+        documents: documents.map((d) => ({ ...d, id: d._id.toString() })),
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.post(
+  '/hospital-applications/:id/approve',
+  requirePermission('hospitals.verify'),
+  validate({ body: z.object({ note: z.string().max(1000).optional(), internalNote: z.string().max(1000).optional() }) }),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const appDoc = await HospitalApplicationModel.findById(req.params.id).select('+internalNotes');
+      if (!appDoc) throw new AppError(404, 'Hospital application not found.');
+
+      const prev = appDoc.status;
+      appDoc.status = 'APPROVED';
+      appDoc.approvedAt = new Date();
+      appDoc.rejectionReason = null;
+      appDoc.correctionFields = [];
+      appDoc.assignedReviewerId = new mongoose.Types.ObjectId(req.user!.id);
+      if (req.body.note) appDoc.publicNotes = req.body.note;
+      if (req.body.internalNote) appDoc.internalNotes = req.body.internalNote;
+      appDoc.reviewHistory.push({
+        action: 'APPROVED',
+        actorId: new mongoose.Types.ObjectId(req.user!.id),
+        actorRole: 'ADMIN',
+        fromStatus: prev,
+        toStatus: 'APPROVED',
+        note: req.body.note || 'Approved by MedOnly admin.',
+        createdAt: new Date(),
+      });
+      await appDoc.save();
+
+      const nowIso = new Date().toISOString();
+      await HospitalModel.findByIdAndUpdate(appDoc.hospitalId, {
+        $set: {
+          publicationStatus: 'PUBLISHED',
+          'provenance.verificationStatus': 'VERIFIED',
+          'provenance.lastVerifiedAt': nowIso,
+          'provenance.lastUpdatedAt': nowIso,
+        },
+      });
+      await HospitalDocumentModel.updateMany(
+        { applicationId: appDoc._id },
+        { $set: { reviewStatus: 'APPROVED' } },
+      );
+
+      await HospitalAuditLogModel.create({
+        hospitalId: appDoc.hospitalId,
+        applicationId: appDoc._id,
+        actorId: req.user!.id,
+        action: 'APPLICATION_APPROVED',
+        summary: `Application ${appDoc.applicationId} approved and published.`,
+      });
+      await audit(req, 'APPROVE_HOSPITAL_APPLICATION', 'HospitalApplication', `Approved ${appDoc.applicationId}`, appDoc._id.toString());
+      sendSuccess(res, 200, 'Hospital application approved and published.', { application: appDoc });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.post(
+  '/hospital-applications/:id/reject',
+  requirePermission('hospitals.verify'),
+  validate({ body: z.object({ reason: z.string().trim().min(5).max(1000), internalNote: z.string().max(1000).optional() }) }),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const appDoc = await HospitalApplicationModel.findById(req.params.id).select('+internalNotes');
+      if (!appDoc) throw new AppError(404, 'Hospital application not found.');
+
+      const prev = appDoc.status;
+      appDoc.status = 'REJECTED';
+      appDoc.rejectedAt = new Date();
+      appDoc.rejectionReason = req.body.reason;
+      appDoc.publicNotes = req.body.reason;
+      if (req.body.internalNote) appDoc.internalNotes = req.body.internalNote;
+      appDoc.reviewHistory.push({
+        action: 'REJECTED',
+        actorId: new mongoose.Types.ObjectId(req.user!.id),
+        actorRole: 'ADMIN',
+        fromStatus: prev,
+        toStatus: 'REJECTED',
+        note: req.body.reason,
+        createdAt: new Date(),
+      });
+      await appDoc.save();
+
+      await HospitalModel.findByIdAndUpdate(appDoc.hospitalId, {
+        $set: { publicationStatus: 'UNPUBLISHED' },
+      });
+
+      await audit(req, 'REJECT_HOSPITAL_APPLICATION', 'HospitalApplication', `Rejected ${appDoc.applicationId}: ${req.body.reason}`, appDoc._id.toString());
+      sendSuccess(res, 200, 'Hospital application rejected.', { application: appDoc });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.post(
+  '/hospital-applications/:id/request-correction',
+  requirePermission('hospitals.verify'),
+  validate({
+    body: z.object({
+      note: z.string().trim().min(5).max(1000),
+      correctionFields: z.array(z.string().trim()).min(1),
+    }),
+  }),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const appDoc = await HospitalApplicationModel.findById(req.params.id);
+      if (!appDoc) throw new AppError(404, 'Hospital application not found.');
+
+      const prev = appDoc.status;
+      appDoc.status = 'NEEDS_CORRECTION';
+      appDoc.publicNotes = req.body.note;
+      appDoc.correctionFields = req.body.correctionFields;
+      appDoc.reviewHistory.push({
+        action: 'CORRECTION_REQUESTED',
+        actorId: new mongoose.Types.ObjectId(req.user!.id),
+        actorRole: 'ADMIN',
+        fromStatus: prev,
+        toStatus: 'NEEDS_CORRECTION',
+        note: `${req.body.note} (Fields: ${req.body.correctionFields.join(', ')})`,
+        createdAt: new Date(),
+      });
+      await appDoc.save();
+
+      await audit(req, 'REQUEST_HOSPITAL_CORRECTION', 'HospitalApplication', `Requested corrections on ${appDoc.applicationId}`, appDoc._id.toString());
+      sendSuccess(res, 200, 'Corrections requested from hospital.', { application: appDoc });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.post(
+  '/hospital-applications/:id/suspend',
+  requirePermission('hospitals.verify'),
+  validate({ body: z.object({ reason: z.string().trim().min(5).max(1000) }) }),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const appDoc = await HospitalApplicationModel.findById(req.params.id);
+      if (!appDoc) throw new AppError(404, 'Hospital application not found.');
+
+      const prev = appDoc.status;
+      appDoc.status = 'SUSPENDED';
+      appDoc.publicNotes = req.body.reason;
+      appDoc.reviewHistory.push({
+        action: 'SUSPENDED',
+        actorId: new mongoose.Types.ObjectId(req.user!.id),
+        actorRole: 'ADMIN',
+        fromStatus: prev,
+        toStatus: 'SUSPENDED',
+        note: req.body.reason,
+        createdAt: new Date(),
+      });
+      await appDoc.save();
+
+      await HospitalModel.findByIdAndUpdate(appDoc.hospitalId, {
+        $set: { publicationStatus: 'UNPUBLISHED' },
+      });
+
+      await audit(req, 'SUSPEND_HOSPITAL', 'HospitalApplication', `Suspended ${appDoc.applicationId}: ${req.body.reason}`, appDoc._id.toString());
+      sendSuccess(res, 200, 'Hospital suspended and unpublished.', { application: appDoc });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.get(
+  '/hospital-applications/:id/documents/:docId/download',
+  requirePermission('hospitals.verify'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const doc = await HospitalDocumentModel.findOne({
+        _id: req.params.docId,
+        applicationId: req.params.id,
+      }).select('+storageKey');
+      if (!doc) throw new AppError(404, 'Document not found.');
+      const absPath = path.join(PRIVATE_HOSPITAL_DOC_DIR, doc.storageKey);
+      const data = await fs.readFile(absPath);
+      res.setHeader('Content-Type', doc.mimeType);
+      res.setHeader('Content-Disposition', `attachment; filename="${doc.originalFileName.replace(/"/g, '')}"`);
+      res.send(data);
     } catch (err) {
       next(err);
     }
