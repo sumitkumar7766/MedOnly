@@ -26,6 +26,27 @@ import { BillAnalyzerPage } from './pages/patient/BillAnalyzerPage';
 import { MedicinesPage } from './pages/patient/MedicinesPage';
 import { NotificationsPage, ProfilePage } from './pages/patient/ProfileAndNotifications';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+import { AdminPatientsPage } from './pages/admin/AdminPatientsPage';
+import {
+  AdminDataSourcesPage,
+  AdminDoctorsPage,
+  AdminHospitalsPage,
+  AdminMedicinesPage,
+  AdminPricingPage,
+  AdminSpecialtiesPage,
+  AdminTreatmentsPage,
+} from './pages/admin/AdminCatalogPages';
+import {
+  AdminAiMonitoringPage,
+  AdminBillJobsPage,
+  AdminNotificationsPage,
+  AdminVerificationQueuePage,
+} from './pages/admin/AdminOperationsPages';
+import {
+  AdminAdministratorsPage,
+  AdminAuditLogsPage,
+  AdminSettingsPage,
+} from './pages/admin/AdminSystemPages';
 import './styles/index.css';
 
 const queryClient = new QueryClient({
@@ -62,6 +83,22 @@ export function App() {
             <Route path="/patient/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
 
             <Route path="/admin/dashboard" element={<AdminRoute><AdminDashboardPage /></AdminRoute>} />
+            <Route path="/admin/patients" element={<AdminRoute><AdminPatientsPage /></AdminRoute>} />
+            <Route path="/admin/hospitals" element={<AdminRoute><AdminHospitalsPage /></AdminRoute>} />
+            <Route path="/admin/doctors" element={<AdminRoute><AdminDoctorsPage /></AdminRoute>} />
+            <Route path="/admin/specialties" element={<AdminRoute><AdminSpecialtiesPage /></AdminRoute>} />
+            <Route path="/admin/treatments" element={<AdminRoute><AdminTreatmentsPage /></AdminRoute>} />
+            <Route path="/admin/pricing" element={<AdminRoute><AdminPricingPage /></AdminRoute>} />
+            <Route path="/admin/medicines" element={<AdminRoute><AdminMedicinesPage /></AdminRoute>} />
+            <Route path="/admin/data-sources" element={<AdminRoute><AdminDataSourcesPage /></AdminRoute>} />
+            <Route path="/admin/verification" element={<AdminRoute><AdminVerificationQueuePage /></AdminRoute>} />
+            <Route path="/admin/bills" element={<AdminRoute><AdminBillJobsPage /></AdminRoute>} />
+            <Route path="/admin/ai-monitoring" element={<AdminRoute><AdminAiMonitoringPage /></AdminRoute>} />
+            <Route path="/admin/notifications" element={<AdminRoute><AdminNotificationsPage /></AdminRoute>} />
+            <Route path="/admin/administrators" element={<AdminRoute><AdminAdministratorsPage /></AdminRoute>} />
+            <Route path="/admin/audit-logs" element={<AdminRoute><AdminAuditLogsPage /></AdminRoute>} />
+            <Route path="/admin/settings" element={<AdminRoute><AdminSettingsPage /></AdminRoute>} />
+            <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>

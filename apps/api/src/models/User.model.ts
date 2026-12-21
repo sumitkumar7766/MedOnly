@@ -1,12 +1,22 @@
 import mongoose, { Schema, type Document } from 'mongoose';
 import type { Gender, NotificationPreferences, PublicUser, UserRole } from '@medonly/shared-types';
 
+export type AdminSubRole =
+  | 'SUPER_ADMIN'
+  | 'OPERATIONS_ADMIN'
+  | 'DATA_MANAGER'
+  | 'BILLING_ADMIN'
+  | 'CONTENT_MANAGER'
+  | 'ANALYST';
+
 export interface IUser extends Document {
   fullName: string;
   email: string;
   phone?: string;
   passwordHash: string;
   role: UserRole;
+  adminRole?: AdminSubRole;
+  permissions?: string[];
   profileImage?: string;
   dateOfBirth?: Date;
   gender?: Gender;
@@ -48,6 +58,18 @@ const userSchema = new Schema<IUser>(
     phone: { type: String, trim: true, maxlength: 20 },
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ['PATIENT', 'ADMIN'], default: 'PATIENT', index: true },
+    adminRole: {
+      type: String,
+      enum: [
+        'SUPER_ADMIN',
+        'OPERATIONS_ADMIN',
+        'DATA_MANAGER',
+        'BILLING_ADMIN',
+        'CONTENT_MANAGER',
+        'ANALYST',
+      ],
+    },
+    permissions: { type: [String], default: [] },
     profileImage: { type: String, trim: true },
     dateOfBirth: { type: Date },
     gender: { type: String, enum: ['MALE', 'FEMALE', 'OTHER', 'PREFER_NOT_TO_SAY'] },

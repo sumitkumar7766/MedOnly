@@ -7,10 +7,14 @@ import {
   Building2,
   Calculator,
   Calendar,
+  ClipboardCheck,
+  Database,
   FileSearch,
+  FileText,
   GitCompare,
   HeartPulse,
   Home,
+  IndianRupee,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -18,11 +22,15 @@ import {
   PanelLeftOpen,
   Pill,
   Search,
+  Settings,
   ShieldCheck,
   Sparkles,
   Stethoscope,
+  Tags,
   TestTubes,
   User,
+  UserCog,
+  Users,
   Wallet,
   X,
 } from 'lucide-react';
@@ -409,9 +417,49 @@ export function PatientLayout({
   );
 }
 
+const ADMIN_NAV_GROUPS = [
+  {
+    label: 'Overview',
+    items: [
+      { to: '/admin/dashboard', label: 'Dashboard & Health', icon: LayoutDashboard },
+      { to: '/admin/patients', label: 'Patients & Users', icon: Users },
+      { to: '/admin/verification', label: 'Verification Queue', icon: ClipboardCheck },
+    ],
+  },
+  {
+    label: 'Healthcare Catalog',
+    items: [
+      { to: '/admin/hospitals', label: 'Hospitals', icon: Building2 },
+      { to: '/admin/doctors', label: 'Doctors', icon: Stethoscope },
+      { to: '/admin/specialties', label: 'Specialties', icon: Tags },
+      { to: '/admin/treatments', label: 'Treatments', icon: Activity },
+      { to: '/admin/pricing', label: 'Treatment Pricing', icon: IndianRupee },
+      { to: '/admin/medicines', label: 'Medicine Catalog', icon: Pill },
+      { to: '/admin/data-sources', label: 'Data Sources', icon: Database },
+    ],
+  },
+  {
+    label: 'Operations & AI',
+    items: [
+      { to: '/admin/bills', label: 'Bill Analysis Jobs', icon: FileSearch },
+      { to: '/admin/ai-monitoring', label: 'AI Monitoring', icon: Bot },
+      { to: '/admin/notifications', label: 'Notifications', icon: Bell },
+    ],
+  },
+  {
+    label: 'Governance',
+    items: [
+      { to: '/admin/administrators', label: 'Admins & Roles', icon: UserCog },
+      { to: '/admin/audit-logs', label: 'Audit Logs', icon: FileText },
+      { to: '/admin/settings', label: 'Platform Settings', icon: Settings },
+    ],
+  },
+];
+
 export function AdminLayout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
 
   const handleLogout = async () => {
     await logout();
@@ -419,51 +467,104 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="flex min-h-screen">
-      <aside className="glass-sidebar hidden w-64 flex-col md:flex md:sticky md:top-0 md:h-screen">
-        <div className="border-b border-[#172B3A]/6 px-5 py-4">
-          <MedOnlyLogo to="/admin/dashboard" />
-          <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-[#DDF8EE] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#087B70]">
-            <ShieldCheck className="h-3 w-3" /> Admin Console
-          </p>
-        </div>
-        <nav className="flex-1 space-y-1 p-3">
-          <NavLink
-            to="/admin/dashboard"
-            className={({ isActive }) =>
-              `flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold ${
-                isActive ? 'bg-[#DDF8EE] text-[#087B70]' : 'text-[#667780] hover:bg-white/75'
-              }`
-            }
+    <div className="relative flex min-h-screen">
+      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+        <div className="animate-glass-float absolute -left-24 top-10 h-72 w-72 rounded-full bg-[#DDF8EE]/60 blur-3xl" />
+        <div className="animate-glass-float-delayed absolute -right-24 top-28 h-80 w-80 rounded-full bg-[#DCEBFF]/60 blur-3xl" />
+      </div>
+
+      {open && (
+        <div
+          className="fixed inset-0 z-30 bg-[#172B3A]/30 backdrop-blur-[2px] md:hidden"
+          onClick={() => setOpen(false)}
+        />
+      )}
+
+      <aside
+        className={`glass-sidebar fixed inset-y-0 left-0 z-40 flex w-64 flex-col transition-transform duration-200 md:sticky md:top-0 md:h-screen md:translate-x-0 ${
+          open ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="flex items-center justify-between border-b border-[#172B3A]/6 px-5 py-4">
+          <div>
+            <MedOnlyLogo to="/admin/dashboard" />
+            <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-[#DDF8EE] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#087B70]">
+              <ShieldCheck className="h-3 w-3" /> Admin Console
+            </p>
+          </div>
+          <button
+            className="rounded-lg p-1.5 text-[#667780] hover:bg-white md:hidden"
+            onClick={() => setOpen(false)}
+            aria-label="Close admin navigation"
           >
-            <LayoutDashboard className="h-4 w-4" />
-            Overview & Health
-          </NavLink>
-          <a href="#integrations" className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[#667780] hover:bg-white/75">
-            <Activity className="h-4 w-4" />
-            Data Providers
-          </a>
-          <a href="#users" className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[#667780] hover:bg-white/75">
-            <User className="h-4 w-4" />
-            Users Directory
-          </a>
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-4" aria-label="Admin navigation">
+          {ADMIN_NAV_GROUPS.map((group) => (
+            <div key={group.label}>
+              <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-wider text-[#899AA3]">
+                {group.label}
+              </p>
+              <div className="space-y-0.5">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      onClick={() => setOpen(false)}
+                      className={({ isActive }) =>
+                        `flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
+                          isActive
+                            ? 'bg-gradient-to-r from-[#DDF8EE] to-[#EFFAF6] text-[#087B70] shadow-xs'
+                            : 'text-[#667780] hover:bg-white/75 hover:text-[#172B3A]'
+                        }`
+                      }
+                    >
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      {item.label}
+                    </NavLink>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
+
         <div className="border-t border-[#172B3A]/6 p-3">
-          <p className="truncate px-3 text-xs font-medium text-[#172B3A]">{user?.email}</p>
+          <div className="mb-2 rounded-2xl border border-white bg-white/75 px-3 py-2">
+            <p className="truncate text-xs font-semibold text-[#172B3A]">{user?.fullName}</p>
+            <p className="truncate text-[11px] text-[#667780]">{user?.email}</p>
+          </div>
           <button
             onClick={handleLogout}
-            className="mt-2 flex w-full items-center justify-center gap-2 rounded-full px-3 py-2 text-xs font-semibold text-[#DC2626] hover:bg-[#FEE2E2]/60 cursor-pointer"
+            className="flex w-full items-center justify-center gap-2 rounded-full px-3 py-2 text-xs font-semibold text-[#DC2626] hover:bg-[#FEE2E2]/60 cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
             Sign Out
           </button>
         </div>
       </aside>
+
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="px-4 pt-3 sm:px-6 lg:px-8">
-          <div className="glass-navbar flex items-center justify-between rounded-full px-5 py-2.5">
-            <span className="text-sm font-semibold text-[#172B3A]">MedOnly Administration</span>
-            <Link to="/patient/dashboard" className="rounded-full bg-[#DDF8EE] px-3.5 py-1.5 text-xs font-semibold text-[#087B70] hover:bg-[#C9F2E2]">
+        <header className="sticky top-0 z-20 px-4 pt-3 sm:px-6 lg:px-8">
+          <div className="glass-navbar flex items-center justify-between rounded-full px-4 py-2.5 sm:px-5">
+            <div className="flex items-center gap-2.5">
+              <button
+                onClick={() => setOpen(true)}
+                className="rounded-full p-2 text-[#667780] hover:bg-white md:hidden"
+                aria-label="Open admin navigation"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+              <span className="text-sm font-bold text-[#172B3A]">MedOnly Administration</span>
+            </div>
+            <Link
+              to="/patient/dashboard"
+              className="rounded-full bg-[#DDF8EE] px-3.5 py-1.5 text-xs font-semibold text-[#087B70] hover:bg-[#C9F2E2]"
+            >
               Switch to Patient View
             </Link>
           </div>
