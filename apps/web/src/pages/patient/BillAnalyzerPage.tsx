@@ -1,4 +1,4 @@
-﻿import { useState, type ChangeEvent } from 'react';
+import { useState, type ChangeEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, FileSearch, Play, Plus, ShieldAlert, Trash2, Upload } from 'lucide-react';
 import type { BillFindingSummary, BillItemSummary, BillSummary } from '@medonly/shared-types';
