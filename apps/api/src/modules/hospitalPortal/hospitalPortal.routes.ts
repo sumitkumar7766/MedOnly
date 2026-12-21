@@ -1293,6 +1293,66 @@ hospitalPortalRouter.post(
   },
 );
 
+// Hospital Location Update (Organization-Isolated — never auto-verifies!)
+hospitalPortalRouter.patch(
+  '/location',
+  authenticate,
+  requireHospitalMembership(['HOSPITAL_ADMIN', 'HOSPITAL_MANAGER']),
+  validate({
+    body: z.object({
+      latitude: z.number().finite().min(-90).max(90),
+      longitude: z.number().finite().min(-180).max(180),
+      address: z.string().trim().min(5).max(300).optional(),
+      locality: z.string().trim().min(2).max(120).optional(),
+      landmark: z.string().trim().max(160).optional(),
+      pincode: z.string().trim().regex(PIN_REGEX).optional(),
+    }),
+  }),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const hid = req.hospitalContext!.hospitalId;
+      const hospital = await HospitalModel.findById(hid);
+      if (!hospital) throw new AppError(404, 'Hospital not found.');
+
+      const { latitude, longitude, address, locality, landmark, pincode } = req.body;
+      hospital.location = { type: 'Point', coordinates: [longitude, latitude] };
+      hospital.latitude = latitude;
+      hospital.longitude = longitude;
+      if (address) hospital.address = address;
+      if (locality) hospital.locality = locality;
+      if (landmark !== undefined) hospital.landmark = landmark;
+      if (pincode) hospital.pincode = pincode;
+
+      // Never auto-verify hospital-submitted coordinates!
+      hospital.geolocationMetadata = {
+        source: 'MANUAL',
+        verified: false,
+        accuracyMeters: null,
+        pendingReview: true,
+        rejectionReason: null,
+        updatedAt: new Date(),
+      };
+      await hospital.save();
+
+      await logHospitalAudit(
+        hospital._id,
+        'LOCATION_UPDATED',
+        `Submitted new coordinates [${longitude.toFixed(5)}, ${latitude.toFixed(5)}] for admin review`,
+        req.user!.id,
+      );
+
+      sendSuccess(res, 200, 'Location updated and submitted for admin verification.', {
+        location: hospital.location,
+        latitude: hospital.latitude,
+        longitude: hospital.longitude,
+        geolocationMetadata: hospital.geolocationMetadata,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
 // Hospital-scoped Private Document Download (Organization-Isolated)
 hospitalPortalRouter.get(
   '/documents/:docId/download',

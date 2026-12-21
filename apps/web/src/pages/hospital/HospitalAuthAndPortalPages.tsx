@@ -16,6 +16,7 @@ import {
 import { apiRequest, setAccessToken } from '../../services/api';
 import { MedOnlyLogo } from '../../components/layout/Layouts';
 import { HospitalShell } from './HospitalOnboardingPages';
+import { HospitalMap } from '../../components/map/HospitalMap';
 import {
   Alert,
   Badge,
@@ -312,9 +313,27 @@ export function HospitalProfilePage() {
   const qc = useQueryClient();
   const query = useQuery({
     queryKey: ['hospital-profile'],
-    queryFn: () => apiRequest<{ hospital: { description?: string; phone?: string; website?: string; bedCount?: number; landmark?: string } }>('/hospital/profile'),
+    queryFn: () =>
+      apiRequest<{
+        hospital: {
+          _id?: string;
+          name?: string;
+          city?: string;
+          locality?: string;
+          description?: string;
+          phone?: string;
+          website?: string;
+          bedCount?: number;
+          landmark?: string;
+          latitude?: number | null;
+          longitude?: number | null;
+          geolocationMetadata?: { source?: string; verified?: boolean; pendingReview?: boolean };
+        };
+      }>('/hospital/profile'),
   });
   const [form, setForm] = useState({ description: '', phone: '', website: '', bedCount: '', landmark: '' });
+  const [lat, setLat] = useState('');
+  const [lng, setLng] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -326,6 +345,8 @@ export function HospitalProfilePage() {
         bedCount: query.data.hospital.bedCount ? String(query.data.hospital.bedCount) : '',
         landmark: query.data.hospital.landmark || '',
       });
+      if (typeof query.data.hospital.latitude === 'number') setLat(String(query.data.hospital.latitude));
+      if (typeof query.data.hospital.longitude === 'number') setLng(String(query.data.hospital.longitude));
     }
   }, [query.data]);
 
@@ -344,22 +365,88 @@ export function HospitalProfilePage() {
     },
   });
 
+  const saveLocation = useMutation({
+    mutationFn: () =>
+      apiRequest('/hospital/location', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          latitude: Number(lat),
+          longitude: Number(lng),
+        }),
+      }),
+    onSuccess: () => {
+      setMsg('Coordinates saved and submitted for admin location verification.');
+      void qc.invalidateQueries({ queryKey: ['hospital-profile'] });
+    },
+  });
+
   return (
     <HospitalPortalLayout>
-      <PageHeader eyebrow="Hospital Portal" title="Hospital Profile" subtitle="Update public contact details and facility overview." />
+      <PageHeader eyebrow="Hospital Portal" title="Hospital Profile & Map Location" subtitle="Update public contact details and submit your verified map coordinates for admin review." />
       {msg && <div className="mb-4"><Alert tone="success">{msg}</Alert></div>}
-      <Card>
-        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-          <Input label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Input label="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-            <Input label="Website" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} />
-            <Input label="Bed Count" type="number" value={form.bedCount} onChange={(e) => setForm({ ...form, bedCount: e.target.value })} />
-            <Input label="Landmark" value={form.landmark} onChange={(e) => setForm({ ...form, landmark: e.target.value })} />
+      <div className="space-y-6">
+        <Card>
+          <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+            <Input label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Input label="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              <Input label="Website" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} />
+              <Input label="Bed Count" type="number" value={form.bedCount} onChange={(e) => setForm({ ...form, bedCount: e.target.value })} />
+              <Input label="Landmark" value={form.landmark} onChange={(e) => setForm({ ...form, landmark: e.target.value })} />
+            </div>
+            <Button type="submit" loading={save.isPending}>Save Profile</Button>
+          </form>
+        </Card>
+        <Card>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-sm font-bold text-[#172B3A]">Interactive Location Picker (click map to set pin)</h2>
+            <Badge tone={query.data?.hospital?.geolocationMetadata?.verified ? 'success' : 'warning'}>
+              {query.data?.hospital?.geolocationMetadata?.verified
+                ? 'Verified'
+                : query.data?.hospital?.geolocationMetadata?.pendingReview
+                  ? 'Pending Review'
+                  : 'Unverified'}
+            </Badge>
           </div>
-          <Button type="submit" loading={save.isPending}>Save Changes</Button>
-        </form>
-      </Card>
+          <HospitalMap
+            hospitals={
+              lat && lng
+                ? [
+                    {
+                      id: query.data?.hospital?._id || 'self',
+                      name: query.data?.hospital?.name || 'Your Hospital',
+                      city: query.data?.hospital?.city || 'Bhopal',
+                      locality: query.data?.hospital?.locality,
+                      latitude: Number(lat),
+                      longitude: Number(lng),
+                      geolocationMetadata: query.data?.hospital?.geolocationMetadata,
+                    },
+                  ]
+                : []
+            }
+            onPickLocation={(newLat, newLng) => {
+              setLat(String(newLat));
+              setLng(String(newLng));
+            }}
+            heightClass="h-[280px]"
+          />
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            <Input label="Latitude" value={lat} onChange={(e) => setLat(e.target.value)} placeholder="23.2313" />
+            <Input label="Longitude" value={lng} onChange={(e) => setLng(e.target.value)} placeholder="77.4344" />
+            <div className="flex items-end">
+              <Button
+                type="button"
+                className="w-full"
+                disabled={!lat || !lng}
+                loading={saveLocation.isPending}
+                onClick={() => saveLocation.mutate()}
+              >
+                Submit Location for Review
+              </Button>
+            </div>
+          </div>
+        </Card>
+      </div>
     </HospitalPortalLayout>
   );
 }

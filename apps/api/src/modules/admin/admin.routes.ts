@@ -1564,4 +1564,122 @@ router.get(
   },
 );
 
+// ============================================================================
+// 16. ADMIN HOSPITAL LOCATION REVIEW & GEOLOCATION VERIFICATION
+// ============================================================================
+router.get(
+  '/hospitals/location-review',
+  requirePermission('hospitals.verify'),
+  async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const hospitals = await HospitalModel.find({ isActive: true })
+        .select('name hospitalType city state locality address pincode location latitude longitude geolocationMetadata provenance')
+        .sort({ updatedAt: -1 })
+        .lean();
+
+      const items = hospitals.map((h) => {
+        const coords = h.location?.coordinates;
+        const hasCoords = Array.isArray(coords) && coords.length === 2;
+        return {
+          id: h._id.toString(),
+          name: h.name,
+          hospitalType: h.hospitalType,
+          city: h.city,
+          locality: h.locality,
+          address: h.address,
+          pincode: h.pincode,
+          hasCoords,
+          latitude: h.latitude ?? (hasCoords ? coords![1] : null),
+          longitude: h.longitude ?? (hasCoords ? coords![0] : null),
+          geolocationMetadata: h.geolocationMetadata ?? { source: 'MANUAL', verified: false, pendingReview: false },
+          provenanceStatus: h.provenance?.verificationStatus,
+        };
+      });
+
+      const stats = {
+        total: items.length,
+        withCoordinates: items.filter((i) => i.hasCoords).length,
+        missingCoordinates: items.filter((i) => !i.hasCoords).length,
+        verifiedLocations: items.filter((i) => i.geolocationMetadata?.verified).length,
+        unverifiedLocations: items.filter((i) => !i.geolocationMetadata?.verified).length,
+        syntheticDemoLocations: items.filter((i) => i.geolocationMetadata?.source === 'SYNTHETIC_DEMO').length,
+        pendingReview: items.filter((i) => i.geolocationMetadata?.pendingReview).length,
+      };
+
+      sendSuccess(res, 200, 'Hospital location review retrieved.', { stats, items });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.patch(
+  '/hospitals/:id/location/verify',
+  requirePermission('hospitals.verify'),
+  validate({
+    body: z.object({
+      latitude: z.number().finite().min(-90).max(90).optional(),
+      longitude: z.number().finite().min(-180).max(180).optional(),
+    }),
+  }),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const hospital = await HospitalModel.findById(req.params.id);
+      if (!hospital) throw new AppError(404, 'Hospital not found.');
+
+      if (typeof req.body.latitude === 'number' && typeof req.body.longitude === 'number') {
+        hospital.location = { type: 'Point', coordinates: [req.body.longitude, req.body.latitude] };
+        hospital.latitude = req.body.latitude;
+        hospital.longitude = req.body.longitude;
+      }
+
+      if (!hospital.location?.coordinates || hospital.location.coordinates.length !== 2) {
+        throw new AppError(400, 'Cannot verify a hospital without valid coordinates.');
+      }
+
+      hospital.geolocationMetadata = {
+        source: 'ADMIN_VERIFIED',
+        verified: true,
+        accuracyMeters: null,
+        pendingReview: false,
+        rejectionReason: null,
+        updatedAt: new Date(),
+      };
+      await hospital.save();
+
+      await audit(req, 'VERIFY_HOSPITAL_LOCATION', 'Hospital', `Verified coordinates for ${hospital.name}`, hospital._id.toString());
+      sendSuccess(res, 200, 'Hospital location verified.', { hospital });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.patch(
+  '/hospitals/:id/location/reject',
+  requirePermission('hospitals.verify'),
+  validate({ body: z.object({ reason: z.string().trim().min(5).max(500) }) }),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const hospital = await HospitalModel.findById(req.params.id);
+      if (!hospital) throw new AppError(404, 'Hospital not found.');
+
+      hospital.geolocationMetadata = {
+        source: hospital.geolocationMetadata?.source || 'MANUAL',
+        verified: false,
+        accuracyMeters: null,
+        pendingReview: false,
+        rejectionReason: req.body.reason,
+        updatedAt: new Date(),
+      };
+      await hospital.save();
+
+      await audit(req, 'REJECT_HOSPITAL_LOCATION', 'Hospital', `Rejected coordinates for ${hospital.name}: ${req.body.reason}`, hospital._id.toString());
+      sendSuccess(res, 200, 'Hospital location rejected.', { hospital });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
 export const adminRouter = router;

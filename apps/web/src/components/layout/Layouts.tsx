@@ -17,6 +17,7 @@ import {
   IndianRupee,
   LayoutDashboard,
   LogOut,
+  MapPin,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
@@ -155,6 +156,8 @@ export function PublicLayout({ children }: { children: ReactNode }) {
               <p className="text-xs font-bold uppercase tracking-wider text-[#172B3A]">Platform</p>
               <ul className="mt-3 space-y-2 text-sm text-[#667780]">
                 <li><a href="#features" className="hover:text-[#0AA58F]">Features</a></li>
+                <li><Link to="/hospitals" className="hover:text-[#0AA58F]">Hospital Map</Link></li>
+                <li><Link to="/hospitals/compare" className="hover:text-[#0AA58F]">Compare Hospitals</Link></li>
                 <li><a href="#how-it-works" className="hover:text-[#0AA58F]">How It Works</a></li>
                 <li><a href="#about" className="hover:text-[#0AA58F]">Transparency</a></li>
               </ul>
@@ -426,6 +429,7 @@ const ADMIN_NAV_GROUPS = [
       { to: '/admin/patients', label: 'Patients & Users', icon: Users },
       { to: '/admin/verification', label: 'Verification Queue', icon: ClipboardCheck },
       { to: '/admin/hospital-applications', label: 'Hospital Applications', icon: Building2 },
+      { to: '/admin/hospital-locations', label: 'Hospital Locations', icon: MapPin },
     ],
   },
   {

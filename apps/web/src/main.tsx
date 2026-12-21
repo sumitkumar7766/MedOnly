@@ -48,6 +48,12 @@ import {
   AdminSettingsPage,
 } from './pages/admin/AdminSystemPages';
 import { AdminHospitalApplicationsPage } from './pages/admin/AdminHospitalApplicationsPage';
+import { AdminHospitalLocationsPage } from './pages/admin/AdminHospitalLocationsPage';
+import {
+  HospitalCompareMapPage,
+  HospitalDetailMapPage,
+  PublicHospitalDiscoveryPage,
+} from './pages/public/HospitalMapPages';
 import {
   HospitalInviteAcceptPage,
   HospitalPortalLandingPage,
@@ -78,6 +84,9 @@ export function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<LandingPage />} />
+            <Route path="/hospitals" element={<PublicHospitalDiscoveryPage />} />
+            <Route path="/hospitals/compare" element={<HospitalCompareMapPage />} />
+            <Route path="/hospitals/:id" element={<HospitalDetailMapPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/admin/login" element={<AdminLoginPage />} />
@@ -115,6 +124,7 @@ export function App() {
             <Route path="/admin/audit-logs" element={<AdminRoute><AdminAuditLogsPage /></AdminRoute>} />
             <Route path="/admin/settings" element={<AdminRoute><AdminSettingsPage /></AdminRoute>} />
             <Route path="/admin/hospital-applications" element={<AdminRoute><AdminHospitalApplicationsPage /></AdminRoute>} />
+            <Route path="/admin/hospital-locations" element={<AdminRoute><AdminHospitalLocationsPage /></AdminRoute>} />
             <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
 
             {/* Hospital Portal Routes */}

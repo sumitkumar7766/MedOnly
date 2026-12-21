@@ -1,6 +1,22 @@
 import mongoose, { Schema, type Document } from 'mongoose';
 import type { DataProvenance, GeoLocation, HospitalType } from '@medonly/shared-types';
 
+export type GeolocationSource =
+  | 'VERIFIED_GPS'
+  | 'ADMIN_VERIFIED'
+  | 'GEOCODING_PROVIDER'
+  | 'SYNTHETIC_DEMO'
+  | 'MANUAL';
+
+export interface GeolocationMetadata {
+  source: GeolocationSource;
+  verified: boolean;
+  accuracyMeters?: number | null;
+  pendingReview?: boolean;
+  rejectionReason?: string | null;
+  updatedAt?: Date;
+}
+
 export interface IHospital extends Document {
   name: string;
   hospitalType: HospitalType;
@@ -19,6 +35,9 @@ export interface IHospital extends Document {
   country?: string;
   pincode?: string;
   location?: GeoLocation;
+  latitude?: number | null;
+  longitude?: number | null;
+  geolocationMetadata?: GeolocationMetadata;
   specialties: string[];
   facilities: string[];
   emergencyAvailable: boolean;
@@ -85,7 +104,45 @@ const hospitalSchema = new Schema<IHospital>(
     pincode: { type: String, trim: true, index: true },
     location: {
       type: { type: String, enum: ['Point'] },
-      coordinates: { type: [Number] }, // [lng, lat]
+      coordinates: {
+        type: [Number],
+        validate: {
+          validator(value: number[] | undefined) {
+            if (!value || value.length === 0) return true;
+            return (
+              Array.isArray(value) &&
+              value.length === 2 &&
+              Number.isFinite(value[0]) &&
+              Number.isFinite(value[1]) &&
+              value[0] >= -180 &&
+              value[0] <= 180 &&
+              value[1] >= -90 &&
+              value[1] <= 90
+            );
+          },
+          message: 'Invalid geographic coordinates. Expected [longitude, latitude].',
+        },
+      },
+    },
+    latitude: { type: Number, min: -90, max: 90, default: null },
+    longitude: { type: Number, min: -180, max: 180, default: null },
+    geolocationMetadata: {
+      source: {
+        type: String,
+        enum: [
+          'VERIFIED_GPS',
+          'ADMIN_VERIFIED',
+          'GEOCODING_PROVIDER',
+          'SYNTHETIC_DEMO',
+          'MANUAL',
+        ],
+        default: 'MANUAL',
+      },
+      verified: { type: Boolean, default: false },
+      accuracyMeters: { type: Number, min: 0, default: null },
+      pendingReview: { type: Boolean, default: false },
+      rejectionReason: { type: String, default: null },
+      updatedAt: { type: Date, default: Date.now },
     },
     specialties: { type: [String], default: [], index: true },
     facilities: { type: [String], default: [] },
