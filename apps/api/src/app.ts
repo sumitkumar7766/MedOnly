@@ -21,6 +21,7 @@ import { costsRouter } from './modules/costs/cost.routes';
 import { healthcareCostRouter } from './modules/costs/healthcareCost.routes';
 import { budgetsRouter } from './modules/budgets/budget.routes';
 import { billsRouter } from './modules/bills/bill.routes';
+import { medicalReportsRouter } from './modules/reports/medicalReport.routes';
 import { medicinesRouter, savedMedicinesRouter } from './modules/medicines/medicine.routes';
 import { adminRouter } from './modules/admin/admin.routes';
 
@@ -108,6 +109,7 @@ export function createApp() {
   app.use(`${env.API_PREFIX}/healthcare-cost`, healthcareCostRouter);
   app.use(`${env.API_PREFIX}/budgets`, budgetsRouter);
   app.use(`${env.API_PREFIX}/bills`, billsRouter);
+  app.use(`${env.API_PREFIX}/medical-reports`, medicalReportsRouter);
   app.use(`${env.API_PREFIX}/medicines`, medicinesRouter);
   app.use(`${env.API_PREFIX}/patient/saved-medicines`, savedMedicinesRouter);
   app.use(`${env.API_PREFIX}/admin`, adminRouter);

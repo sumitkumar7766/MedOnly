@@ -204,6 +204,8 @@ const NAV_GROUPS = [
       { to: '/patient/compare', labelKey: 'nav.compareHospitals', icon: GitCompare },
       { to: '/patient/diagnostics', labelKey: 'nav.diagnostics', icon: TestTubes },
       { to: '/patient/bill-analyzer', labelKey: 'nav.billAnalyzer', icon: FileSearch },
+      { to: '/patient/report-simplifier', labelKey: 'nav.reportSimplifier', icon: FileText },
+      { to: '/patient/my-reports', labelKey: 'nav.myReports', icon: FileText },
       { to: '/patient/medicines', labelKey: 'nav.medicineOptimizer', icon: Pill },
       { to: '/patient/budget', labelKey: 'nav.budgetPlanner', icon: Wallet },
     ],

@@ -23,6 +23,7 @@ import {
 import { HealthcareCostEstimatorPage } from './pages/patient/HealthcareCostEstimatorPage';
 import { BudgetPlannerPage } from './pages/patient/BudgetPlannerPage';
 import { BillAnalyzerPage } from './pages/patient/BillAnalyzerPage';
+import { MyReportsPage, ReportSimplifierPage } from './pages/patient/ReportSimplifierPage';
 import { MedicinesPage } from './pages/patient/MedicinesPage';
 import { MedicineComparePage, MedicineDetailPage } from './pages/patient/MedicineDetailPage';
 import { NotificationsPage, ProfilePage } from './pages/patient/ProfileAndNotifications';
@@ -105,6 +106,8 @@ export function App() {
             <Route path="/patient/diagnostics" element={<ProtectedRoute><DiagnosticsPage /></ProtectedRoute>} />
             <Route path="/patient/budget" element={<ProtectedRoute><BudgetPlannerPage /></ProtectedRoute>} />
             <Route path="/patient/bill-analyzer" element={<ProtectedRoute><BillAnalyzerPage /></ProtectedRoute>} />
+            <Route path="/patient/report-simplifier" element={<ProtectedRoute><ReportSimplifierPage /></ProtectedRoute>} />
+            <Route path="/patient/my-reports" element={<ProtectedRoute><MyReportsPage /></ProtectedRoute>} />
             <Route path="/patient/medicines" element={<ProtectedRoute><MedicinesPage /></ProtectedRoute>} />
             <Route path="/patient/medicines/:medicineId" element={<ProtectedRoute><MedicineDetailPage /></ProtectedRoute>} />
             <Route path="/patient/medicines/:medicineId/compare" element={<ProtectedRoute><MedicineComparePage /></ProtectedRoute>} />

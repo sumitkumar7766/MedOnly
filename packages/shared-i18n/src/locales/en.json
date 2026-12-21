@@ -45,7 +45,9 @@
     "features": "Features",
     "howItWorks": "How It Works",
     "about": "About",
-    "resources": "Resources"
+    "resources": "Resources",
+    "reportSimplifier": "Report Simplifier",
+    "myReports": "My Reports"
   },
   "auth": {
     "loginTitle": "Sign in to MedOnly",
@@ -242,5 +244,20 @@
     "required": "This field is required.",
     "invalidEmail": "Enter a valid email address.",
     "invalidPin": "Enter a valid 6-digit Indian PIN code."
+  },
+  "reports": {
+    "title": "Understand Your Medical Reports",
+    "subtitle": "Upload your medical report and understand its findings, doctor instructions and estimated healthcare expenses in simple language.",
+    "simplifyBtn": "Simplify My Report",
+    "voiceTitle": "Voice Explanation",
+    "play": "Play",
+    "pause": "Pause",
+    "resume": "Resume",
+    "stop": "Stop",
+    "costTitle": "Estimated Cost of Recommended Healthcare",
+    "questionsTitle": "Questions You May Ask Your Doctor",
+    "myReportsTitle": "My Medical Reports",
+    "privacyNotice": "Your report is stored privately with owner-only access. Never upload documents you do not have permission to share.",
+    "disclaimer": "Educational explanation only — not a medical diagnosis or prescription. Confirm all decisions with your doctor."
   }
 }

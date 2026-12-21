@@ -1007,6 +1007,166 @@ export interface DoctorDiscoveryResult {
 }
 
 // ============================================================================
+// AI Medical Report Simplifier
+// ============================================================================
+export type MedicalReportStatus =
+  | 'UPLOADED'
+  | 'PROCESSING'
+  | 'OCR_COMPLETED'
+  | 'ANALYZING'
+  | 'COMPLETED'
+  | 'NEEDS_REVIEW'
+  | 'FAILED';
+
+export interface MedicalReportFileMeta {
+  fileId: string;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  sha256: string;
+  pageNumber?: number | null;
+}
+
+export interface MedicalReportTestResult {
+  testName: string;
+  value: string;
+  unit?: string | null;
+  referenceRange?: string | null;
+  reportedStatus?: string | null;
+  outsideReferenceRange?: boolean | null;
+  simpleExplanation: string;
+}
+
+export interface MedicalReportMedicineItem {
+  name: string;
+  brandName?: string | null;
+  genericName?: string | null;
+  strength?: string | null;
+  dosageForm?: string | null;
+  frequency?: string | null;
+  duration?: string | null;
+  timing?: string | null;
+  instructions?: string | null;
+  needsConfirmation?: boolean;
+}
+
+export interface MedicalReportRecommendedTest {
+  testName: string;
+  purpose: string;
+  status: 'ORDERED' | 'SUGGESTED_FOR_DISCUSSION' | 'MENTIONED';
+  timing?: string | null;
+  preparation?: string | null;
+}
+
+export interface MedicalReportStructuredAnalysis {
+  reportOverview: {
+    reportTitle: string;
+    reportCategory: string;
+    facilityName?: string | null;
+    patientName?: string | null;
+    reportDate?: string | null;
+    doctorName?: string | null;
+    summary: string;
+    pageCount?: number | null;
+  };
+  symptomsMentioned: Array<{
+    symptom: string;
+    source: 'PATIENT_REPORTED' | 'DOCTOR_DOCUMENTED';
+  }>;
+  documentedDiagnosis: string[];
+  medicalFindings: Array<{
+    finding: string;
+    findingType: 'ABNORMAL' | 'NORMAL' | 'UNCERTAIN';
+    simpleExplanation: string;
+  }>;
+  testResults: MedicalReportTestResult[];
+  prescribedMedicines: MedicalReportMedicineItem[];
+  doctorInstructions: string[];
+  recommendedTests: MedicalReportRecommendedTest[];
+  followUpAppointments: Array<{
+    detail: string;
+    isExactDate: boolean;
+    doctorOrSpeciality?: string | null;
+  }>;
+  precautions: Array<{
+    instruction: string;
+    source: 'DOCTOR_DOCUMENTED' | 'GENERAL_EDUCATIONAL';
+  }>;
+  uncertainFields: string[];
+  missingInformation: string[];
+  questionsForDoctor: string[];
+  emergencyDetected: boolean;
+  emergencyNotice?: string | null;
+  disclaimer: string;
+}
+
+export interface MedicalReportCostLineItem {
+  itemName: string;
+  category: 'MEDICINE' | 'DIAGNOSTIC' | 'PROCEDURE' | 'CONSULTATION' | 'OTHER';
+  strengthOrForm?: string | null;
+  quantity?: number | null;
+  unitPriceMin: number | null;
+  unitPriceMax: number | null;
+  totalMin: number | null;
+  totalMax: number | null;
+  currency: string;
+  sourceName: string | null;
+  verificationStatus: string;
+  lastUpdatedAt: string | null;
+  available: boolean;
+  note?: string | null;
+}
+
+export interface MedicalReportCostSummary {
+  city: string;
+  currency: string;
+  items: MedicalReportCostLineItem[];
+  medicineTotalMin: number;
+  medicineTotalMax: number;
+  diagnosticTotalMin: number;
+  diagnosticTotalMax: number;
+  procedureTotalMin: number;
+  procedureTotalMax: number;
+  consultationTotalMin: number;
+  consultationTotalMax: number;
+  otherTotalMin: number;
+  otherTotalMax: number;
+  overallVerifiedMin: number | null;
+  overallVerifiedMax: number | null;
+  overallDemoMin: number | null;
+  overallDemoMax: number | null;
+  hasDemoPrices: boolean;
+  hasVerifiedPrices: boolean;
+  disclaimer: string;
+}
+
+export interface MedicalReportSummary {
+  id: string;
+  userId: string;
+  title: string;
+  reportType: string;
+  files: MedicalReportFileMeta[];
+  reportDate?: string | null;
+  uploadedAt: string;
+  processingStatus: MedicalReportStatus;
+  ocrStatus: 'PENDING' | 'COMPLETED' | 'LOW_CONFIDENCE' | 'UNAVAILABLE' | 'FAILED';
+  analysisStatus: 'PENDING' | 'COMPLETED' | 'NEEDS_REVIEW' | 'FAILED';
+  selectedLanguage: string;
+  userNote?: string | null;
+  extractedTextAvailable: boolean;
+  extractedTextPreview?: string | null;
+  structuredAnalysis?: MedicalReportStructuredAnalysis | null;
+  simplificationText?: string | null;
+  costEstimate?: MedicalReportCostSummary | null;
+  aiProvider?: string | null;
+  aiModel?: string | null;
+  errorMessage?: string | null;
+  isDemo: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ============================================================================
 // Admin & System Health
 // ============================================================================
 export interface IntegrationStatusItem {

@@ -67,6 +67,13 @@ const QUICK_ACTIONS = [
     color: mColors.green,
     route: '/budget',
   },
+  {
+    label: 'Report\nSimplifier',
+    icon: 'sparkles-outline' as const,
+    bg: mColors.tealLight,
+    color: mColors.emerald,
+    route: '/reports',
+  },
 ];
 
 export default function HomeTab() {
