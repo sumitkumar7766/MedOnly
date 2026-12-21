@@ -10,8 +10,7 @@ import { MedicineProductModel } from '../models/Medicine.model';
  * Seeds clearly labeled DEMO_ILLUSTRATIVE development catalog data.
  * NEVER presented as verified hospital listings, ratings, or live pricing.
  */
-async function seedCatalog(): Promise<void> {
-  await connectDatabase();
+export async function seedDemoCatalog(): Promise<void> {
   const now = new Date().toISOString();
   const demoProvenance = {
     sourceName: 'MedOnly Development Seed (Illustrative Only)',
@@ -282,12 +281,23 @@ async function seedCatalog(): Promise<void> {
     );
 
     console.log('Demo illustrative catalog seeded successfully.');
+  } catch (err) {
+    throw err;
+  }
+}
+
+async function runCli(): Promise<void> {
+  await connectDatabase();
+  try {
+    await seedDemoCatalog();
   } finally {
     await disconnectDatabase();
   }
 }
 
-seedCatalog().catch((err) => {
-  console.error('seed:catalog failed:', err instanceof Error ? err.message : err);
-  process.exit(1);
-});
+if (require.main === module) {
+  runCli().catch((err) => {
+    console.error('seed:catalog failed:', err instanceof Error ? err.message : err);
+    process.exit(1);
+  });
+}

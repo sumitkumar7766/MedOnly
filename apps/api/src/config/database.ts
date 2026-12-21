@@ -59,6 +59,17 @@ export async function connectDatabase(uriOverride?: string): Promise<void> {
       dbName: env.MONGODB_DB_NAME,
       maxPoolSize: 20,
     });
+
+    // Auto-seed clearly labeled DEMO_ILLUSTRATIVE catalog data for dev convenience
+    try {
+      const { seedDemoCatalog } = await import('../scripts/seedCatalog');
+      await seedDemoCatalog();
+      logger.info('Seeded illustrative demo catalog into in-memory MongoDB.');
+    } catch (seedErr) {
+      logger.warn('Auto-seed skipped due to error', {
+        error: seedErr instanceof Error ? seedErr.message : String(seedErr),
+      });
+    }
   }
 }
 
