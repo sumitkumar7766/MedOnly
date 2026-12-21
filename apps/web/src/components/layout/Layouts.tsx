@@ -103,19 +103,31 @@ export function PublicLayout({ children }: { children: ReactNode }) {
             />
             <a href="#about" className="rounded-full px-3 py-1.5 transition-colors hover:bg-white/75 hover:text-[#0AA58F]">About</a>
           </nav>
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="hidden items-center gap-1.5 md:flex">
             <LanguageSwitcher />
             <Link
-              to="/login"
-              className="rounded-full px-4 py-2 text-sm font-semibold text-[#172B3A] transition-colors hover:bg-white"
+              to="/login?tab=hospital"
+              className="rounded-full px-3 py-1.5 text-xs font-semibold text-[#667780] transition-colors hover:bg-white hover:text-[#0AA58F]"
             >
-              {t('common.signIn')}
+              Hospital Portal
             </Link>
             <Link
-              to="/register"
-              className="bg-teal-gradient rounded-full px-5 py-2 text-sm font-semibold text-white shadow-[0_8px_18px_-8px_rgba(10,165,143,0.65)] transition-all hover:brightness-105"
+              to="/login?tab=admin"
+              className="rounded-full px-3 py-1.5 text-xs font-semibold text-[#667780] transition-colors hover:bg-white hover:text-[#0AA58F]"
             >
-              {t('common.getStarted')}
+              Admin Console
+            </Link>
+            <Link
+              to="/login?tab=patient"
+              className="rounded-full px-3.5 py-2 text-sm font-semibold text-[#172B3A] transition-colors hover:bg-white"
+            >
+              Patient Sign In
+            </Link>
+            <Link
+              to="/login?tab=register"
+              className="bg-teal-gradient rounded-full px-4 py-2 text-sm font-semibold text-white shadow-[0_8px_18px_-8px_rgba(10,165,143,0.65)] transition-all hover:brightness-105"
+            >
+              Create Account
             </Link>
           </div>
           <button
@@ -135,9 +147,11 @@ export function PublicLayout({ children }: { children: ReactNode }) {
               <a href="#how-it-works" onClick={() => setMobileMenu(false)} className="rounded-xl px-3 py-2 hover:bg-[#EFFAF6]">How It Works</a>
               <a href="#cost-intelligence" onClick={() => setMobileMenu(false)} className="rounded-xl px-3 py-2 hover:bg-[#EFFAF6]">Cost Intelligence</a>
               <a href="#about" onClick={() => setMobileMenu(false)} className="rounded-xl px-3 py-2 hover:bg-[#EFFAF6]">About</a>
-              <div className="mt-2 flex gap-2 border-t border-[#172B3A]/8 pt-3">
-                <Link to="/login" className="flex-1 rounded-full border border-[#172B3A]/10 bg-white py-2.5 text-center font-semibold">Sign In</Link>
-                <Link to="/register" className="bg-teal-gradient flex-1 rounded-full py-2.5 text-center font-semibold text-white">Get Started</Link>
+              <div className="mt-2 grid grid-cols-2 gap-2 border-t border-[#172B3A]/8 pt-3 text-xs">
+                <Link to="/login?tab=patient" onClick={() => setMobileMenu(false)} className="rounded-full border border-[#172B3A]/10 bg-white py-2 text-center font-semibold">Patient Sign In</Link>
+                <Link to="/login?tab=register" onClick={() => setMobileMenu(false)} className="bg-teal-gradient rounded-full py-2 text-center font-semibold text-white">Create Account</Link>
+                <Link to="/login?tab=hospital" onClick={() => setMobileMenu(false)} className="rounded-full border border-[#172B3A]/10 bg-white py-2 text-center font-semibold text-[#087B70]">Hospital Portal</Link>
+                <Link to="/login?tab=admin" onClick={() => setMobileMenu(false)} className="rounded-full border border-[#172B3A]/10 bg-white py-2 text-center font-semibold text-[#172B3A]">Admin Console</Link>
               </div>
             </div>
           </div>
