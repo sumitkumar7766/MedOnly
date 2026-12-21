@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { apiRequest } from '../../services/api';
+import { ApiClientError, apiRequest } from '../../services/api';
 import { MedOnlyLogo } from '../../components/layout/Layouts';
 import { Alert, Button, Card, ErrorState, Input } from '../../components/ui';
 
@@ -111,16 +111,20 @@ export function RegisterPage() {
       setError('Passwords do not match.');
       return;
     }
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters with uppercase, lowercase, and a number.');
+    if (password.length < 8 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) {
+      setError('Password must be at least 8 characters and include an uppercase letter, a lowercase letter, and a number.');
       return;
     }
     setLoading(true);
     try {
-      await register({ fullName, email, phone: phone || undefined, password });
+      await register({ fullName: fullName.trim(), email: email.trim(), phone: phone.trim() || undefined, password });
       navigate('/patient/dashboard');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Registration failed.');
+      if (err instanceof ApiClientError && err.errors.length > 0) {
+        setError(err.errors.map((item) => item.message).join(' '));
+      } else {
+        setError(err instanceof Error ? err.message : 'Registration failed.');
+      }
     } finally {
       setLoading(false);
     }
